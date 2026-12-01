@@ -33,7 +33,14 @@
   <header class="masthead">
     <div class="wrap masthead-inner">
       <div class="brand"><img id="brand-logo" class="brand-logo" src="./anva-logo.png" alt="โลโก้ ANVA &amp; Co" width="84" height="65"><div><strong>ANVA <span>&amp; CO</span></strong><small id="brand-company">บริษัท อันวาแอนด์โค จำกัด</small></div></div>
-      <div class="today"><svg><use href="#calendar"/></svg><span id="today"></span></div>
+      <div class="masthead-right">
+        <div class="file-actions top-file-actions">
+          <button id="import" type="button" class="top-btn top-btn-import" disabled title="นำเข้ารายการใหม่จากไฟล์ CSV"><svg><use href="#upload"/></svg> นำเข้า CSV</button>
+          <button id="print" type="button" class="top-btn top-btn-print" disabled title="พิมพ์ตารางหรือบันทึกเป็น PDF">พิมพ์ / บันทึก PDF</button>
+          <button id="export" type="button" class="top-btn top-btn-export" disabled title="ดาวน์โหลดข้อมูลทั้งหมดเป็นไฟล์ CSV"><svg><use href="#download"/></svg> ส่งออก CSV</button>
+        </div>
+        <div class="today"><svg><use href="#calendar"/></svg><span id="today"></span></div>
+      </div>
     </div>
   </header>
   <main id="dashboard" class="wrap">
@@ -57,14 +64,26 @@
       <button type="button" class="stat" data-status="done" aria-pressed="false"><span class="stat-icon green"><svg><use href="#check"/></svg></span><span><span class="stat-label">ล้างเสร็จแล้ว</span><strong id="done">–</strong></span></button>
     </section>
 
-    <section class="panel" aria-labelledby="table-heading">
+    <section id="analytics-page" class="analytics-page" aria-label="หน้าแดชบอร์ดภาพรวมทุกมิติ" hidden>
+      <div class="analytics-toolbar">
+        <div>
+          <h2>แดชบอร์ดภาพรวมทุกมิติ</h2>
+          <p id="analytics-scope-desc" class="help">แสดงผลตามตัวกรองที่เลือก</p>
+        </div>
+        <div class="analytics-filters">
+          <select id="dash-filter-status" aria-label="กรองสถานะในแดชบอร์ด"><option value="all">ทุกสถานะ</option><option value="future">ยังไม่ถึงกำหนด</option><option value="soon">ใกล้ถึงกำหนด</option><option value="late">เลยกำหนด</option><option value="done">ล้างเสร็จแล้ว</option><option value="unset">ยังจัดตารางไม่ครบ</option></select>
+          <select id="dash-filter-warranty" aria-label="กรองระยะประกันในแดชบอร์ด"><option value="all">ทุกระยะประกัน</option><option value="12">ประกัน 1 ปี</option><option value="24">ประกัน 2 ปี</option><option value="36+">ประกัน 3 ปีขึ้นไป</option><option value="none">ยังไม่ระบุประกัน</option></select>
+          <select id="dash-filter-year" aria-label="กรองปี พ.ศ. ในแดชบอร์ด"><option value="all">ทุกปี พ.ศ.</option></select>
+          <select id="dash-filter-month" aria-label="กรองเดือนในแดชบอร์ด"><option value="all">ทุกเดือน</option><option value="01">มกราคม</option><option value="02">กุมภาพันธ์</option><option value="03">มีนาคม</option><option value="04">เมษายน</option><option value="05">พฤษภาคม</option><option value="06">มิถุนายน</option><option value="07">กรกฎาคม</option><option value="08">สิงหาคม</option><option value="09">กันยายน</option><option value="10">ตุลาคม</option><option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option></select>
+          <button id="dash-reset-filters" type="button">รีเซ็ตตัวกรอง</button>
+        </div>
+      </div>
+      <div id="analytics-panel" class="analytics-panel"></div>
+    </section>
+
+    <section id="table-panel" class="panel" aria-labelledby="table-heading">
       <div class="panel-heading">
         <div><h2 id="table-heading">รายการล้างแผง</h2><p id="list-description">เรียงตามกำหนดล้างครั้งที่ 1 จากวันที่เก่าไปใหม่</p></div>
-        <div class="file-actions">
-          <button id="import" type="button" disabled title="นำเข้ารายการใหม่จากไฟล์ CSV"><svg><use href="#upload"/></svg> นำเข้า CSV</button>
-          <button id="print" type="button" disabled title="พิมพ์ตารางหรือบันทึกเป็น PDF">พิมพ์ / บันทึก PDF</button>
-          <button id="export" type="button" disabled title="ดาวน์โหลดข้อมูลทั้งหมดเป็นไฟล์ CSV"><svg><use href="#download"/></svg> ส่งออก CSV</button>
-        </div>
       </div>
       <div class="filters">
         <label class="search"><svg><use href="#search"/></svg><input id="query" type="search" aria-label="ค้นหารายการ" placeholder="พิมพ์ชื่อลูกค้าหรือหน้างานเพื่อค้นหา…"></label>
@@ -106,16 +125,6 @@
         <a id="viewer-drive-link" class="viewer-drive-link" target="_blank" rel="noopener noreferrer" hidden>เปิดใน Google Drive</a>
         <button type="button" id="viewer-next">ถัดไป</button>
       </footer>
-    </form>
-  </dialog>
-
-  <dialog id="dashboard-dialog" aria-labelledby="dashboard-dialog-title">
-    <form method="dialog">
-      <header class="dialog-header"><h2 id="dashboard-dialog-title">แดชบอร์ดภาพรวมทุกมิติ</h2><button type="button" class="icon-button close-dialog" aria-label="ปิด"><svg><use href="#close"/></svg></button></header>
-      <div class="dialog-body">
-        <section id="analytics-panel" class="analytics-panel" aria-label="แดชบอร์ดภาพรวมทุกมิติ"></section>
-      </div>
-      <footer class="dialog-footer"><button type="submit" class="primary">กลับหน้าตาราง</button></footer>
     </form>
   </dialog>
 

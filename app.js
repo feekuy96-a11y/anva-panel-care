@@ -208,13 +208,44 @@ function formatWarranty(job) {
   const years = warrantyYears(job.warrantyMonths);
   return years === '' ? '—' : years.toLocaleString('th-TH',{maximumFractionDigits:2}) + ' ปี';
 }
-function renderAnalyticsDashboard(indexedJobs) {
-  const panel = $('analytics-panel');
-  if (!panel) return;
-  if (!available || !indexedJobs.length) { panel.hidden = true; return; }
-  panel.hidden = false;
+let dashboardMode = false;
+function syncDashboardFiltersFromTable() {
+  if ($('dash-filter-status')) $('dash-filter-status').value = $('filter').value;
+  if ($('dash-filter-warranty')) $('dash-filter-warranty').value = $('filter-warranty').value;
+  if ($('dash-filter-year')) {
+    $('dash-filter-year').innerHTML = $('filter-year').innerHTML;
+    $('dash-filter-year').value = $('filter-year').value;
+  }
+  if ($('dash-filter-month')) $('dash-filter-month').value = $('filter-month').value;
+}
+function syncTableFiltersFromDashboard() {
+  $('filter').value = $('dash-filter-status').value;
+  $('filter-warranty').value = $('dash-filter-warranty').value;
+  $('filter-year').value = $('dash-filter-year').value;
+  $('filter-month').value = $('dash-filter-month').value;
+  currentPage = 1;
+}
 
-  const total = indexedJobs.length;
+function renderAnalyticsDashboard(indexedJobs) {
+  const page = $('analytics-page');
+  const panel = $('analytics-panel');
+  const tablePanel = $('table-panel');
+  if (!page || !panel || !tablePanel) return;
+  page.hidden = !dashboardMode;
+  tablePanel.hidden = dashboardMode;
+  const toggleBtn = $('open-dashboard-btn');
+  if (toggleBtn) {
+    toggleBtn.innerHTML = dashboardMode
+      ? icon('list') + ' กลับหน้าตาราง'
+      : icon('list') + ' ดูแดชบอร์ด';
+  }
+  if (!dashboardMode) return;
+  syncDashboardFiltersFromTable();
+  const filtered = filterJobs(indexedJobs, $('filter').value, $('query').value.trim().toLowerCase());
+  $('analytics-scope-desc').textContent = 'กำลังแสดงข้อมูล ' + filtered.length + ' รายการ จากทั้งหมด ' + indexedJobs.length + ' รายการ';
+  const sourceSet = filtered;
+
+  const total = sourceSet.length;
   const statusList = [
     { key: 'future', label: labels.future, color: '#0284c7' },
     { key: 'soon', label: labels.soon, color: '#f59e0b' },
@@ -223,7 +254,7 @@ function renderAnalyticsDashboard(indexedJobs) {
     { key: 'unset', label: labels.unset, color: '#64748b' }
   ];
   const statusRows = statusList.map(s => {
-    const count = indexedJobs.filter(x => x.status === s.key).length;
+    const count = sourceSet.filter(x => x.status === s.key).length;
     const pct = total ? Math.round((count / total) * 100) : 0;
     return '<div class="dash-bar-row"><span>' + s.label + '</span><div class="dash-bar-track"><div class="dash-bar-fill" style="width:' + pct + '%;background:' + s.color + '"></div></div><strong>' + count + ' (' + pct + '%)</strong></div>';
   }).join('');
@@ -234,7 +265,7 @@ function renderAnalyticsDashboard(indexedJobs) {
   let totalWashed = 0, totalWaiting = 0, totalCancelled = 0;
   const warrantyGroups = { '12': 0, '24': 0, '36+': 0, 'none': 0 };
 
-  for (const { job } of indexedJobs) {
+  for (const { job } of sourceSet) {
     if (job.warrantyMonths === 12) warrantyGroups['12']++;
     else if (job.warrantyMonths === 24) warrantyGroups['24']++;
     else if (job.warrantyMonths != null && job.warrantyMonths >= 36) warrantyGroups['36+']++;
@@ -442,6 +473,7 @@ function render() {
   $('audit-btn').disabled = !available || !indexedJobs.length;
   $('export').disabled = !available || !indexedJobs.length;
   $('print').disabled = $('export').disabled;
+  renderAnalyticsDashboard(indexedJobs);
   renderAuditBanner();
 }
 let toastTimer = null;
@@ -1238,8 +1270,22 @@ $('import-form').onsubmit = async event => {
 };
 $('add').onclick = () => openJob(null);
 $('open-dashboard-btn').onclick = () => {
-  renderAnalyticsDashboard(indexedSchedule());
-  $('dashboard-dialog').showModal();
+  dashboardMode = !dashboardMode;
+  render();
+};
+for (const id of ['dash-filter-status','dash-filter-warranty','dash-filter-year','dash-filter-month']) {
+  $(id).onchange = () => { syncTableFiltersFromDashboard(); render(); };
+}
+$('dash-reset-filters').onclick = () => {
+  $('filter').value = 'all';
+  $('filter-warranty').value = 'all';
+  $('filter-year').value = 'all';
+  $('filter-month').value = 'all';
+  $('filter-round').value = 'all';
+  $('query').value = '';
+  activeAuditFilter = null;
+  currentPage = 1;
+  render();
 };
 $('import').onclick = () => {
   $('import-form').reset();
