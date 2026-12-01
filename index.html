@@ -57,17 +57,18 @@
       <div class="panel-heading">
         <div><h2 id="table-heading">รายการล้างแผง</h2><p id="list-description">เรียงตามกำหนดล้างครั้งที่ 1 จากวันที่เก่าไปใหม่</p></div>
         <div class="file-actions">
-          <button id="import" type="button" disabled><svg><use href="#upload"/></svg> นำเข้า CSV</button>
-          <button id="print" type="button" disabled>พิมพ์ / บันทึก PDF</button>
-          <button id="export" type="button" disabled><svg><use href="#download"/></svg> ส่งออก CSV</button>
+          <button id="import" type="button" disabled title="นำเข้ารายการใหม่จากไฟล์ CSV"><svg><use href="#upload"/></svg> นำเข้า CSV</button>
+          <button id="print" type="button" disabled title="พิมพ์ตารางหรือบันทึกเป็น PDF">พิมพ์ / บันทึก PDF</button>
+          <button id="export" type="button" disabled title="ดาวน์โหลดข้อมูลทั้งหมดเป็นไฟล์ CSV"><svg><use href="#download"/></svg> ส่งออก CSV</button>
         </div>
       </div>
       <div class="filters">
-        <label class="search"><svg><use href="#search"/></svg><input id="query" type="search" aria-label="ค้นหารายการ" placeholder="ค้นหาชื่อลูกค้าหรือหน้างาน"></label>
+        <label class="search"><svg><use href="#search"/></svg><input id="query" type="search" aria-label="ค้นหารายการ" placeholder="พิมพ์ชื่อลูกค้าหรือหน้างานเพื่อค้นหา…"></label>
         <select id="filter" aria-label="กรองตามสถานะ"><option value="all">ทุกสถานะ</option><option value="future">ยังไม่ถึงกำหนด</option><option value="soon">ใกล้ถึงกำหนด</option><option value="late">เลยกำหนด</option><option value="done">ล้างเสร็จแล้ว</option><option value="unset">ยังจัดตารางไม่ครบ</option></select>
-        <button id="audit-btn" type="button" disabled>ตรวจความถูกต้อง</button>
-        <button id="refresh" type="button">โหลดล่าสุด</button>
+        <button id="audit-btn" type="button" disabled title="สแกนหาข้อมูลที่ขาดหรือซ้ำกันอัตโนมัติ">ตรวจความถูกต้อง</button>
+        <button id="refresh" type="button" title="ดึงข้อมูลล่าสุดจาก Google Sheets">โหลดล่าสุด</button>
       </div>
+      <p class="quick-guide">เคล็ดลับ: กดที่การ์ดสรุปสีด้านบนเพื่อกรองรายการทันที หรือกด <strong>แก้ไข</strong> ท้ายแถวเพื่ออัปเดตรอบล้างและแนบรูปภาพ</p>
       <div id="audit-banner" class="audit-banner" hidden></div>
       <div class="status-legend" aria-label="สีสถานะรอบล้าง"><span class="round-status waiting">รอนัดหมาย</span><span class="round-status washed">ล้างแล้ว</span><span class="round-status cancelled">ยกเลิก</span></div>
       <div id="notice" class="notice" role="status" tabindex="-1" hidden></div>
@@ -85,6 +86,7 @@
   </main>
 
   <section id="print-report" class="print-report" aria-hidden="true"></section>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <dialog id="photo-viewer" aria-labelledby="viewer-title">
     <form method="dialog">

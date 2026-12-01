@@ -321,6 +321,16 @@ function render() {
   $('print').disabled = $('export').disabled;
   renderAuditBanner();
 }
+let toastTimer = null;
+function showToast(text, error = false) {
+  const el = $('toast');
+  if (!el || !text) return;
+  el.textContent = (error ? '⚠ ' : '✓ ') + text;
+  el.classList.toggle('error', error);
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+}
 function message(element, text, error = false) {
   element.hidden = !text;
   element.textContent = text;
@@ -815,6 +825,7 @@ jobForm.onsubmit = async event => {
     $('job-dialog').close();
     writeLocalCache(jobsOnFile, activeSettings);
     message($('notice'),'บันทึกรายการแล้ว');
+    showToast('บันทึกข้อมูลเรียบร้อยแล้ว');
     render();
   } catch (e) { message($('job-error'),e.message,true); }
   finally {
@@ -1000,6 +1011,7 @@ $('delete-form').onsubmit = async event => {
     $('delete-dialog').close();
     writeLocalCache(jobsOnFile, activeSettings);
     message($('notice'),'ลบรายการแล้ว');
+    showToast('ลบรายการเรียบร้อยแล้ว');
     render();
     $('notice').focus();
   } catch (e) { message($('delete-error'),e.message,true); }

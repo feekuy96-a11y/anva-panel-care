@@ -28,9 +28,12 @@ button:disabled{opacity:.55;cursor:default}
 .primary:hover:not(:disabled){background:linear-gradient(135deg,#0c3c7a 0%,#1463b8 100%);border-color:#1463b8;box-shadow:0 8px 20px #0e4f963d}
 .intro .primary{min-height:46px;padding-inline:20px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
-.stat{display:flex;text-align:left;justify-content:flex-start;gap:12px;padding:15px 16px;min-width:0;background:white;border-color:var(--line);border-radius:14px;box-shadow:0 4px 14px #0e335c0a}
-.stat:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 24px #0e335c17}
-.stat[aria-pressed="true"]{border-color:#3b82f6;box-shadow:0 0 0 2px #bfdbfe,0 8px 20px #1d4ed81a}
+.stat{display:flex;text-align:left;justify-content:flex-start;gap:12px;padding:15px 16px;min-width:0;background:white;border:1px solid var(--line);border-top:4px solid #38bdf8;border-radius:14px;box-shadow:0 6px 18px #0e335c0d}
+.stat[data-status="soon"]{border-top-color:#f59e0b}
+.stat[data-status="late"]{border-top-color:#ef4444}
+.stat[data-status="done"]{border-top-color:#10b981}
+.stat:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 12px 28px #0e335c1a}
+.stat[aria-pressed="true"]{border-color:#2563eb;background:linear-gradient(180deg,#ffffff 0%,#f0f7ff 100%);box-shadow:0 0 0 2px #93c5fd,0 10px 24px #1d4ed820}
 .stat-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;flex:none}
 .stat-icon svg{width:22px;height:22px}
 .blue,.future{background:linear-gradient(135deg,#e0f0ff,#cfe6ff);color:#144d87}
@@ -202,13 +205,16 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 .smart-hint{margin:10px 0 0;padding:8px 11px;border-radius:8px;font-size:.85rem;font-weight:600}
 .smart-hint.warn{background:#fff4df;color:#854f04;border:1px solid #f0cf8b}
 .smart-hint.info{background:#eef6ff;color:#174c80;border:1px solid #cce0f5}
-@keyframes anva-pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.quick-guide{padding:0 20px 12px;font-size:.84rem;color:#3d5b7d}
+.toast{position:fixed;right:22px;bottom:22px;z-index:50;display:flex;align-items:center;gap:9px;padding:12px 18px;border-radius:12px;background:linear-gradient(135deg,#047857,#059669);color:#fff;font-weight:700;font-size:.92rem;box-shadow:0 14px 34px #064e3b47;animation:anva-pop .22s cubic-bezier(.16,1,.3,1)}
+.toast.error{background:linear-gradient(135deg,#b91c1c,#dc2626);box-shadow:0 14px 34px #7f1d1d47}
+@keyframes anva-pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes anva-spin{to{transform:rotate(360deg)}}
-dialog[open]{animation:anva-pop .18s cubic-bezier(.16,1,.3,1)}
+dialog[open]{animation:anva-pop .2s cubic-bezier(.16,1,.3,1)}
 .notice:not([hidden]){animation:anva-pop .2s ease}
 button[data-loading="true"]::before{content:"";width:.95rem;height:.95rem;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:anva-spin .65s linear infinite}
 tbody tr{transition:background-color .15s ease}
 tbody tr:hover td{background:#e7f2ff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media(max-width:660px){.audit-banner{margin-inline:13px}}
+@media(max-width:660px){.audit-banner{margin-inline:13px}.quick-guide{padding-inline:13px}.toast{left:12px;right:12px;bottom:14px;justify-content:center}}
 
