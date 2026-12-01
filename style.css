@@ -9,10 +9,10 @@ svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.8;
 .masthead-inner{min-height:76px;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:8px}
 .masthead-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .file-menu-wrap{position:relative}
-.top-btn{min-height:38px;padding:6px 14px;border-radius:10px;font-size:.86rem;border:1.5px solid #ffffffd9;color:#fff;box-shadow:0 4px 12px #0000002b}
-.top-btn svg{stroke:#fff}
-.top-btn-menu{background:linear-gradient(135deg,#0284c7,#0ea5e9)}
-.top-btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);color:#fff}
+.top-btn{min-height:38px;padding:7px 14px;border-radius:999px;font-size:.88rem;border:1px solid #ffffff36;color:#e4effd;background:#ffffff14;backdrop-filter:blur(6px);box-shadow:none}
+.top-btn svg{stroke:#e4effd}
+.top-btn-menu{background:#ffffff14}
+.top-btn:hover:not(:disabled){background:#ffffff26;border-color:#ffffff66;transform:translateY(-1px);color:#fff}
 .file-menu-list{position:absolute;right:0;top:calc(100% + 8px);z-index:45;min-width:210px;background:white;border:1px solid #bfd7ee;border-radius:12px;padding:6px;box-shadow:0 16px 36px #03285738;display:flex;flex-direction:column;gap:4px;animation:anva-pop .15s ease}
 .menu-item{width:100%;justify-content:flex-start;min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:var(--ink);font-size:.88rem}
 .menu-item:hover:not(:disabled){background:#edf6ff;transform:none;box-shadow:none}
