@@ -102,15 +102,22 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 .file-picker{padding:12px;border:1px dashed #b9d6ef;background:var(--sky);border-radius:9px}
 @media(max-width:960px){.wrap{width:calc(100% - 36px)}}
 @media(max-width:660px){
- .wrap{width:calc(100% - 24px)}.masthead-inner{min-height:64px}.today{padding:5px 7px;font-size:.78rem}.today svg{display:none}.brand-logo{width:64px}.brand small{font-size:.75rem}
- .intro{align-items:start;flex-direction:column;gap:13px;padding:21px 0 17px}.intro h1{font-size:1.93rem}.intro .primary{width:100%}
- .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:13px}.stat{padding:9px;gap:7px}.stat-icon{width:33px;height:33px}.stat-icon svg{width:18px;height:18px}.stat-label{font-size:.82rem}.stat strong{font-size:1.35rem}
- .panel-heading{align-items:flex-start;flex-direction:column;gap:10px;padding:13px}.file-actions{width:100%}.file-actions button{flex:1}
- .filters{padding:0 13px 12px}.search{flex-basis:100%;max-width:none}.filters select{flex:1}
- .empty{margin-inline:13px}.table-scroll{display:none}.mobile-rows{display:block;max-height:65dvh;overflow:auto}
- .mobile-row{display:grid;grid-template-columns:30px 1fr auto;align-items:start;gap:6px;padding:10px;border-top:1px solid var(--line);font-size:.9rem}
- .mobile-row:nth-child(even){background:var(--sky)}.mobile-note{margin-top:5px}.mobile-note strong{display:inline}.mobile-row .badge{margin-top:4px}.mobile-number{color:var(--muted)}.mobile-meta{color:var(--muted);margin-top:2px}
- .panel-footer{padding:10px 13px;flex-wrap:wrap}.dialog-body,.dialog-header,.dialog-footer{padding-inline:12px}
+ .wrap{width:calc(100% - 20px)}.masthead-inner{min-height:62px}.today{padding:5px 10px;font-size:.78rem}.today svg{display:none}.brand-logo{width:58px}.brand small{font-size:.75rem}
+ .intro{align-items:stretch;flex-direction:column;gap:12px;padding:18px 0 14px}.intro h1{font-size:1.75rem}.intro .primary{width:100%}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.stat{padding:11px;gap:9px}.stat-icon{width:36px;height:36px}.stat-icon svg{width:18px;height:18px}.stat-label{font-size:.8rem}.stat strong{font-size:1.35rem}
+ .panel-heading{align-items:stretch;flex-direction:column;gap:12px;padding:14px 13px 10px}
+ .file-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+ .file-actions #print{grid-column:span 2}
+ .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 13px 12px}
+ .search,.filters select{grid-column:span 2;max-width:none;width:100%}
+ .empty{margin-inline:13px}.table-scroll{display:none}.mobile-rows{display:block;max-height:none;padding:2px 12px 8px;background:#f7faff}
+ .mobile-row{display:flex;flex-direction:column;gap:8px;padding:13px;margin:10px 0;border:1px solid var(--line);border-radius:14px;background:white;box-shadow:0 4px 12px #0e335c0a;font-size:.92rem}
+ .mobile-row:nth-child(even){background:#fcfdff}
+ .mobile-note{margin-top:6px;padding:7px 9px;background:#f3f8ff;border-radius:8px}.mobile-note strong{display:inline}.mobile-row .badge{margin-top:6px}
+ .mobile-number{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-width:28px;height:24px;padding:0 8px;border-radius:999px;background:#e4effc;color:var(--navy);font-weight:700;font-size:.78rem}
+ .mobile-meta{color:var(--muted);margin-top:3px;font-size:.86rem}
+ .panel-footer{padding:12px 13px;flex-direction:column;align-items:stretch;gap:10px;text-align:center}.pager{justify-content:space-between;width:100%}.pager button{flex:1}
+ .dialog-body,.dialog-header,.dialog-footer{padding-inline:14px}.form-grid{grid-template-columns:1fr}
  .round-form{grid-template-columns:1fr 1fr}.round-form strong{grid-column:span 2;padding:0}
 }
 
@@ -163,8 +170,8 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 #delete-dialog{max-width:480px}
 #delete-name{overflow-wrap:anywhere}
 @media(max-width:660px){
-  .job-actions{flex-direction:column;align-items:stretch}
-  .job-actions button{min-height:42px}
+  .job-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;padding-top:6px;border-top:1px dashed #dce7f3}
+  .job-actions button{min-height:42px;width:100%}
 }
 
 .access-panel{padding-block:36px}
