@@ -189,9 +189,9 @@ function sortedJobs() {
 function jobActions(job) {
   const id = escapeText(job.id), name = escapeText(job.name);
   return '<div class="job-actions">' +
-    '<button type="button" data-view="' + id + '" class="icon-button view-button" title="ดูรายละเอียด" aria-label="ดูรายละเอียด ' + name + '">' + icon('eye') + '</button>' +
-    '<button type="button" data-edit="' + id + '" class="icon-button" title="แก้ไข" aria-label="แก้ไข ' + name + '">' + icon('edit') + '</button>' +
-    '<button type="button" data-delete="' + id + '" class="icon-button delete-button" title="ลบ" aria-label="ลบ ' + name + '">' + icon('trash') + ' ลบ</button>' +
+    '<button type="button" data-view="' + id + '" class="icon-button action-btn view-button" title="ดูรายละเอียด" aria-label="ดูรายละเอียด ' + name + '">' + icon('eye') + '</button>' +
+    '<button type="button" data-edit="' + id + '" class="icon-button action-btn edit-button" title="แก้ไข" aria-label="แก้ไข ' + name + '">' + icon('edit') + '</button>' +
+    '<button type="button" data-delete="' + id + '" class="icon-button action-btn delete-button" title="ลบ" aria-label="ลบ ' + name + '">' + icon('trash') + '</button>' +
     '</div>';
 }
 function roundStatusText(status) {
