@@ -161,7 +161,7 @@ function updateToday() {
   const parts = Object.fromEntries(bangkokDate.formatToParts(now).map(({type,value}) => [type,value]));
   const year = parts.year;
   today = [year,parts.month,parts.day].join('-');
-  $('today').textContent = longDate.format(now);
+  if ($('today')) $('today').textContent = longDate.format(now);
 }
 function formatDate(date) { return date ? shortDate.format(new Date(date + 'T00:00:00Z')) : '—'; }
 function icon(id) { return '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'; }
@@ -1239,7 +1239,7 @@ function buildPrintReport() {
   const companyTitle = escapeText(activeSettings?.companyName || 'บริษัท อันวาแอนด์โค จำกัด');
   const mainTitle = escapeText(activeSettings?.webTitle || 'ตารางล้างแผงโซลาร์เซลล์');
   $('print-report').innerHTML = '<div class="print-heading"><img src="./anva-logo.png" alt=""><div><h1>' + mainTitle + '</h1>' +
-    '<p>' + companyTitle + ' · ' + rows.length + ' รายการ · ' + escapeText(filterLabel) + searchLabel + ' · ' + escapeText($('today').textContent) + '</p></div></div>' +
+    '<p>' + companyTitle + ' · ' + rows.length + ' รายการ · ' + escapeText(filterLabel) + searchLabel + ' · ' + escapeText(longDate.format(new Date())) + '</p></div></div>' +
     '<table><thead><tr>' + header + '</tr></thead><tbody>' + (body || '<tr><td colspan="'+heads.length+'">ไม่พบรายการที่ตรงกับตัวกรอง</td></tr>') + '</tbody></table>';
 }
 $('print').onclick = () => {
