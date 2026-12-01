@@ -6,6 +6,12 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="ตารางล้างแผงโซลาร์เซลล์ของลูกค้าและหน้างาน บริษัท อันวาแอนด์โค จำกัด">
+  <meta name="theme-color" content="#032857">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ANVA Care">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>ตารางล้างแผงโซลาร์เซลล์ | อันวาแอนด์โค</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,6 +40,7 @@
     <div class="wrap masthead-inner">
       <div class="brand"><img id="brand-logo" class="brand-logo" src="./anva-logo.png" alt="โลโก้ ANVA &amp; Co" width="84" height="65"><div><strong>ANVA <span>&amp; CO</span></strong><small id="brand-company">บริษัท อันวาแอนด์โค จำกัด</small></div></div>
       <div class="masthead-right">
+        <button id="install-app-btn" type="button" class="top-btn top-btn-install" hidden title="ติดตั้งเป็นแอปบนมือถือ"><svg><use href="#download"/></svg> <span>ติดตั้งแอป</span></button>
         <div class="file-menu-wrap">
           <button id="file-menu-btn" type="button" class="top-btn top-btn-menu" aria-expanded="false" aria-controls="file-menu-list" disabled><svg><use href="#download"/></svg> <span>เมนูจัดการ</span> ▾</button>
           <div id="file-menu-list" class="file-menu-list" role="menu" hidden>
@@ -187,5 +194,17 @@
       <footer class="dialog-footer"><button type="button" class="close-dialog">ยกเลิก</button><button type="submit" id="import-save" class="primary">นำเข้ารายการ</button></footer>
     </form>
   </dialog>
+
+  <aside id="install-banner" class="install-banner" role="dialog" aria-label="ติดตั้งแอป ANVA Care" hidden>
+    <img src="./icon-192.png" alt="ANVA Care" width="44" height="44">
+    <div class="install-banner-text">
+      <strong>ติดตั้ง ANVA Care บนมือถือ</strong>
+      <small id="install-banner-desc">เปิดใช้งานได้รวดเร็วจากหน้าจอหลัก</small>
+    </div>
+    <div class="install-banner-actions">
+      <button id="install-banner-go" type="button" class="primary">ติดตั้ง</button>
+      <button id="install-banner-close" type="button" class="icon-button" aria-label="ปิดป๊อปอัปติดตั้ง"><svg><use href="#close"/></svg></button>
+    </div>
+  </aside>
 </body>
 </html>

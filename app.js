@@ -204,6 +204,26 @@ function renderRound(round) {
   return '<span class="round-date">' + formatDate(round.due) + '</span><span class="round-status ' +
     status + '">' + label + '</span>';
 }
+function renderRoundDots(rounds) {
+  return '<span class="mobile-round-dots" aria-hidden="true">' + rounds.map((round, i) => {
+    const st = roundStatus(round);
+    return '<span class="tl-dot ' + st + '" title="ครั้งที่ ' + (i + 1) + ': ' + roundStatusText(st) + '">' + (i + 1) + '</span>';
+  }).join('') + '</span>';
+}
+function renderRoundTimeline(rounds, includeDone) {
+  return '<ol class="round-timeline">' + rounds.map((round, i) => {
+    const st = roundStatus(round);
+    const label = roundStatusText(st);
+    const dueTxt = formatDate(round.due);
+    const doneTxt = includeDone && round.done ? ' · ล้างจริง ' + formatDate(round.done) : '';
+    return '<li class="tl-item ' + st + '">' +
+      '<span class="tl-node ' + st + '">' + (i + 1) + '</span>' +
+      '<div class="tl-content">' +
+        '<div class="tl-top"><strong>ครั้งที่ ' + (i + 1) + '</strong><span class="round-status ' + st + '">' + label + '</span></div>' +
+        '<small class="tl-date">' + (dueTxt === '—' ? 'ยังไม่กำหนดวันนัด' : 'นัด ' + dueTxt) + doneTxt + '</small>' +
+      '</div></li>';
+  }).join('') + '</ol>';
+}
 function formatWarranty(job) {
   const years = warrantyYears(job.warrantyMonths);
   return years === '' ? '—' : years.toLocaleString('th-TH',{maximumFractionDigits:2}) + ' ปี';
@@ -455,13 +475,21 @@ function render() {
       (job.notes ? escapeText(job.notes) : '—') + '</td><td>' + jobActions(job) + '</td></tr>';
   }).join('');
   $('mobile-rows').innerHTML = visible.map(({job,number,status,index,due}) => {
-    if (!job) return '<div class="mobile-row"><span class="mobile-number">' + number + '</span><span class="mobile-meta">—</span></div>';
-    return '<article class="mobile-row"><span class="mobile-number">' + number + '</span><div class="customer"><strong>' +
-      escapeText(job.name) + '</strong><small>' + (job.site === job.name ? '' : escapeText(job.site)) + '</small>' +
+    if (!job) return '<div class="mobile-row mobile-row-empty"><span class="mobile-number">' + number + '</span><span class="mobile-meta">—</span></div>';
+    const siteSub = job.site === job.name ? '' : '<small>' + escapeText(job.site) + '</small>';
+    return '<article class="mobile-row">' +
+      '<div class="mobile-row-head">' +
+        '<span class="mobile-number" aria-label="ลำดับที่ ' + number + '">' + number + '</span>' +
+        '<div class="mobile-title"><strong>' + escapeText(job.name) + '</strong>' + siteSub + '</div>' +
+        badge(status) +
+      '</div>' +
+      '<div class="customer">' +
       (due ? '<p class="mobile-meta">ครั้งที่ ' + (index+1) + ' · ' + formatDate(due) + '</p>' : '') +
       (job.warrantyMonths == null ? '' : '<p class="mobile-meta">รับประกัน ' + formatWarranty(job) + '</p>') +
-      badge(status) + '<details class="mobile-rounds"><summary>ดูสถานะทั้ง 7 ครั้ง</summary><ol>' +
-      job.rounds.map(round => '<li>' + renderRound(round) + '</li>').join('') + '</ol></details>' + (job.notes ? '<p class="job-note mobile-note"><strong>หมายเหตุ</strong> ' + escapeText(job.notes) + '</p>' : '') + '</div>' + jobActions(job) + '</article>';
+      '<details class="mobile-rounds"><summary><span>ไทม์ไลน์รอบล้าง</span>' + renderRoundDots(job.rounds) + '</summary>' +
+      renderRoundTimeline(job.rounds, false) + '</details>' +
+      (job.notes ? '<p class="job-note mobile-note"><strong>หมายเหตุ</strong> ' + escapeText(job.notes) + '</p>' : '') +
+      '</div>' + jobActions(job) + '</article>';
   }).join('');
   $('empty').hidden = !available || (indexedJobs.length > 0 && rows.length > 0);
   $('empty').textContent = indexedJobs.length ? 'ไม่พบรายการที่ตรงกับการค้นหา' : 'ยังไม่มีรายการลูกค้า เริ่มจากเพิ่มรายการหรือนำเข้าไฟล์ CSV';
@@ -1371,9 +1399,9 @@ async function openDetail(job) {
       '<div class="detail-item"><small>ระยะเวลารับประกัน</small><strong>' + formatWarranty(job) + '</strong></div>' +
       '<div class="detail-item"><small>หมายเหตุ</small><span>' + (job.notes ? escapeText(job.notes) : '—') + '</span></div>' +
     '</div></section>' +
-    '<section class="detail-section"><h3>3. ตารางรอบล้างทั้ง 7 ครั้ง</h3><table class="detail-rounds">' +
-      '<thead><tr><th>รอบ</th><th>วันนัด</th><th>สถานะ</th><th>วันที่ล้างจริง</th></tr></thead>' +
-      '<tbody>' + roundRowsHtml + '</tbody></table></section>' +
+    '<section class="detail-section"><h3>3. ไทม์ไลน์รอบล้างทั้ง 7 ครั้ง</h3>' +
+      renderRoundTimeline(job.rounds, true) +
+    '</section>' +
     '<section class="detail-section"><h3>4. รูปภาพประกอบแยกตามรอบ</h3><div id="detail-photos-wrap"><p class="help">กำลังตรวจสอบรูปภาพจาก Google Drive…</p></div></section>';
 
   $('detail-dialog').showModal();
@@ -1480,3 +1508,114 @@ for (const button of document.querySelectorAll('.stat')) button.onclick = () => 
 };
 render();
 refresh();
+
+/* === Mobile PWA Install Prompt & Service Worker === */
+(function initPwaInstall() {
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  const btn = $('install-app-btn');
+  const banner = $('install-banner');
+  const goBtn = $('install-banner-go');
+  const closeBtn = $('install-banner-close');
+  const descEl = $('install-banner-desc');
+  if (!btn || !banner) return;
+
+  const DISMISS_KEY = 'anva_install_dismissed_v1';
+  let deferredPrompt = null;
+
+  const isStandalone = () =>
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+
+  const isIosSafari = () => {
+    const ua = navigator.userAgent || '';
+    const isIos = /iPhone|iPad|iPod/i.test(ua);
+    const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+    return isIos && isSafari;
+  };
+
+  const hideAll = () => {
+    btn.hidden = true;
+    banner.hidden = true;
+  };
+
+  if (isStandalone()) {
+    hideAll();
+    return;
+  }
+
+  const showBanner = () => {
+    if (isStandalone()) return;
+    if (isIosSafari() && !deferredPrompt) {
+      descEl.textContent = 'แตะปุ่ม แชร์ (Share) ด้านล่าง แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"';
+      goBtn.textContent = 'เข้าใจแล้ว';
+    } else {
+      descEl.textContent = 'เปิดใช้งานได้รวดเร็วเหมือนแอปจากหน้าจอหลัก';
+      goBtn.textContent = 'ติดตั้งแอป';
+    }
+    banner.hidden = false;
+  };
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (isStandalone()) {
+      hideAll();
+      return;
+    }
+    btn.hidden = false;
+    try {
+      if (!localStorage.getItem(DISMISS_KEY)) showBanner();
+    } catch { showBanner(); }
+  });
+
+  if (isIosSafari()) {
+    btn.hidden = false;
+    try {
+      if (!localStorage.getItem(DISMISS_KEY)) showBanner();
+    } catch { showBanner(); }
+  }
+
+  const triggerInstall = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice.catch(() => null);
+      deferredPrompt = null;
+      if (choice && choice.outcome === 'accepted') {
+        hideAll();
+        return;
+      }
+      banner.hidden = true;
+      return;
+    }
+    if (isIosSafari()) {
+      showBanner();
+    }
+  };
+
+  btn.onclick = triggerInstall;
+  goBtn.onclick = () => {
+    if (isIosSafari() && !deferredPrompt) {
+      banner.hidden = true;
+      try { localStorage.setItem(DISMISS_KEY, '1'); } catch {}
+      return;
+    }
+    triggerInstall();
+  };
+  closeBtn.onclick = () => {
+    banner.hidden = true;
+    try { localStorage.setItem(DISMISS_KEY, '1'); } catch {}
+  };
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    hideAll();
+    toast('ติดตั้งแอป ANVA Care เรียบร้อยแล้ว');
+  });
+
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(display-mode: standalone)');
+    if (mq.addEventListener) mq.addEventListener('change', () => { if (isStandalone()) hideAll(); });
+  }
+})();
