@@ -437,11 +437,11 @@ function render() {
   $('prev').disabled = currentPage <= 1;
   $('next').disabled = currentPage >= pageCount;
   $('add').disabled = !available;
+  $('open-dashboard-btn').disabled = !available || !indexedJobs.length;
   $('import').disabled = !available;
   $('audit-btn').disabled = !available || !indexedJobs.length;
   $('export').disabled = !available || !indexedJobs.length;
   $('print').disabled = $('export').disabled;
-  renderAnalyticsDashboard(indexedJobs);
   renderAuditBanner();
 }
 let toastTimer = null;
@@ -1237,6 +1237,10 @@ $('import-form').onsubmit = async event => {
   finally { button.disabled = false; }
 };
 $('add').onclick = () => openJob(null);
+$('open-dashboard-btn').onclick = () => {
+  renderAnalyticsDashboard(indexedSchedule());
+  $('dashboard-dialog').showModal();
+};
 $('import').onclick = () => {
   $('import-form').reset();
   message($('import-error'),'');

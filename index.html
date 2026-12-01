@@ -44,7 +44,10 @@
         <h1 id="main-title">ตารางล้างแผงโซลาร์เซลล์</h1>
         <p id="main-subtitle">จัดการรอบล้างและติดตามกำหนดของลูกค้าแต่ละหน้างาน</p>
       </div>
-      <button id="add" class="primary" type="button" disabled><svg><use href="#plus"/></svg> เพิ่มรายการ</button>
+      <div class="intro-actions">
+        <button id="open-dashboard-btn" type="button" disabled><svg><use href="#list"/></svg> ดูแดชบอร์ด</button>
+        <button id="add" class="primary" type="button" disabled><svg><use href="#plus"/></svg> เพิ่มรายการ</button>
+      </div>
     </section>
 
     <section class="stats" aria-label="สรุปสถานะ">
@@ -53,8 +56,6 @@
       <button type="button" class="stat" data-status="late" aria-pressed="false"><span class="stat-icon red"><svg><use href="#alert"/></svg></span><span><span class="stat-label">เลยกำหนด</span><strong id="late">–</strong></span></button>
       <button type="button" class="stat" data-status="done" aria-pressed="false"><span class="stat-icon green"><svg><use href="#check"/></svg></span><span><span class="stat-label">ล้างเสร็จแล้ว</span><strong id="done">–</strong></span></button>
     </section>
-
-    <section id="analytics-panel" class="analytics-panel" aria-label="แดชบอร์ดภาพรวมทุกมิติ" hidden></section>
 
     <section class="panel" aria-labelledby="table-heading">
       <div class="panel-heading">
@@ -105,6 +106,16 @@
         <a id="viewer-drive-link" class="viewer-drive-link" target="_blank" rel="noopener noreferrer" hidden>เปิดใน Google Drive</a>
         <button type="button" id="viewer-next">ถัดไป</button>
       </footer>
+    </form>
+  </dialog>
+
+  <dialog id="dashboard-dialog" aria-labelledby="dashboard-dialog-title">
+    <form method="dialog">
+      <header class="dialog-header"><h2 id="dashboard-dialog-title">แดชบอร์ดภาพรวมทุกมิติ</h2><button type="button" class="icon-button close-dialog" aria-label="ปิด"><svg><use href="#close"/></svg></button></header>
+      <div class="dialog-body">
+        <section id="analytics-panel" class="analytics-panel" aria-label="แดชบอร์ดภาพรวมทุกมิติ"></section>
+      </div>
+      <footer class="dialog-footer"><button type="submit" class="primary">กลับหน้าตาราง</button></footer>
     </form>
   </dialog>
 
