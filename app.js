@@ -93,7 +93,7 @@ let pageSize = 100;
 let soonMonths = 3;
 const minSlots = 100;
 const collator = new Intl.Collator('th');
-const shortDate = new Intl.DateTimeFormat('th-TH', {day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'});
+const shortDate = new Intl.DateTimeFormat('th-TH', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const longDate = new Intl.DateTimeFormat('th-TH', {day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'});
 const bangkokDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'});
 let jobsOnFile = [], currentPage = 1, available = false, editing = null;
@@ -450,10 +450,139 @@ function photoFields(i) {
 }
 $('round-inputs').innerHTML = Array.from({length:roundCount},(_,i) =>
   '<div class="round-form"><strong>ครั้งที่ ' + (i+1) + '</strong><label>กำหนดล้าง<input name="due' + i +
-  '" type="date" aria-label="กำหนดล้างครั้งที่ ' + (i+1) + '"></label><label>สถานะ<select name="status' +
+  '" type="hidden"></label><label>สถานะ<select name="status' +
   i + '" aria-label="สถานะครั้งที่ ' + (i+1) + '"><option value="">ตามข้อมูลวันที่</option>' +
   Object.entries(roundStatuses).map(([value]) => '<option value="' + value + '">' + roundStatusText(value) + '</option>').join('') +
   '</select></label>' + photoFields(i*2) + photoFields(i*2+1) + '</div>').join('');
+
+/* === Thai BE Date Picker (พ.ศ. ไทย เช่น 1 ธ.ค. 2569) === */
+const thaiMonthsFull = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const thaiWeekdays = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+const dateButtons = new Map();
+
+function syncDateButton(name) {
+  const input = fields[name];
+  const wrap = dateButtons.get(name);
+  if (!input || !wrap) return;
+  const val = input.value || '';
+  wrap.btn.textContent = val ? formatDate(val) : 'เลือกวันที่ (พ.ศ.)';
+  wrap.btn.classList.toggle('is-empty', !val);
+  wrap.clear.hidden = !val;
+}
+
+function setDateFieldValue(name, isoDate, fireChange = false) {
+  const input = fields[name];
+  if (!input) return;
+  input.value = isoDate || '';
+  syncDateButton(name);
+  if (fireChange) input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+let activeCalendarPopup = null;
+function closeThaiCalendar() {
+  if (activeCalendarPopup) {
+    activeCalendarPopup.remove();
+    activeCalendarPopup = null;
+  }
+}
+
+function openThaiCalendar(name, anchorBtn) {
+  closeThaiCalendar();
+  const dialogBody = $('job-dialog').querySelector('.dialog-body');
+  const currentIso = fields[name]?.value || '';
+  const baseParts = (validDate(currentIso) ? currentIso : (today || '2026-12-01')).split('-').map(Number);
+  let viewYear = baseParts[0];
+  let viewMonth = baseParts[1] - 1;
+
+  const pop = document.createElement('div');
+  pop.className = 'thai-cal-popover';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', 'เลือกวันที่ พ.ศ.');
+
+  const renderCal = () => {
+    const beYear = viewYear + 543;
+    const firstDay = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+    const yearOpts = [];
+    for (let y = 2015; y <= 2045; y++) {
+      yearOpts.push('<option value="' + y + '"' + (y === viewYear ? ' selected' : '') + '>พ.ศ. ' + (y + 543) + '</option>');
+    }
+    const cells = [];
+    for (let b = 0; b < firstDay; b++) cells.push('<span class="thai-cal-blank"></span>');
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = viewYear + '-' + String(viewMonth + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      const isSelected = iso === fields[name].value;
+      const isToday = iso === today;
+      cells.push('<button type="button" class="thai-cal-day' + (isSelected ? ' is-selected' : '') + (isToday ? ' is-today' : '') +
+        '" data-iso="' + iso + '">' + d + '</button>');
+    }
+    pop.innerHTML =
+      '<div class="thai-cal-head">' +
+        '<button type="button" class="thai-cal-nav" data-nav="-1" aria-label="เดือนก่อนหน้า">‹</button>' +
+        '<div class="thai-cal-ym"><strong>' + thaiMonthsFull[viewMonth] + '</strong><select class="thai-cal-year" aria-label="เลือกปี พ.ศ.">' + yearOpts.join('') + '</select></div>' +
+        '<button type="button" class="thai-cal-nav" data-nav="1" aria-label="เดือนถัดไป">›</button>' +
+      '</div>' +
+      '<div class="thai-cal-weekdays">' + thaiWeekdays.map(w => '<span>' + w + '</span>').join('') + '</div>' +
+      '<div class="thai-cal-grid">' + cells.join('') + '</div>' +
+      '<div class="thai-cal-foot"><button type="button" class="thai-cal-today">วันนี้ (' + formatDate(today) + ')</button><button type="button" class="thai-cal-close">ปิด</button></div>';
+
+    pop.querySelectorAll('[data-nav]').forEach(btn => btn.onclick = () => {
+      viewMonth += Number(btn.dataset.nav);
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCal();
+    });
+    pop.querySelector('.thai-cal-year').onchange = e => {
+      viewYear = Number(e.target.value);
+      renderCal();
+    };
+    pop.querySelectorAll('[data-iso]').forEach(btn => btn.onclick = () => {
+      setDateFieldValue(name, btn.dataset.iso, true);
+      closeThaiCalendar();
+    });
+    pop.querySelector('.thai-cal-today').onclick = () => {
+      setDateFieldValue(name, today, true);
+      closeThaiCalendar();
+    };
+    pop.querySelector('.thai-cal-close').onclick = closeThaiCalendar;
+  };
+
+  renderCal();
+  dialogBody.appendChild(pop);
+  activeCalendarPopup = pop;
+  const anchorRect = anchorBtn.getBoundingClientRect();
+  const bodyRect = dialogBody.getBoundingClientRect();
+  const top = anchorRect.bottom - bodyRect.top + dialogBody.scrollTop + 6;
+  const left = Math.max(8, Math.min(anchorRect.left - bodyRect.left, bodyRect.width - 296));
+  pop.style.top = top + 'px';
+  pop.style.left = left + 'px';
+}
+
+for (const name of ['start', ...Array.from({length:roundCount}, (_,i) => 'due' + i)]) {
+  const input = fields[name];
+  if (!input) continue;
+  const wrap = document.createElement('div');
+  wrap.className = 'thai-date-wrap';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'thai-date-btn is-empty';
+  btn.textContent = 'เลือกวันที่ (พ.ศ.)';
+  btn.onclick = () => {
+    if (activeCalendarPopup && activeCalendarPopup.dataset.for === name) closeThaiCalendar();
+    else { openThaiCalendar(name, btn); if (activeCalendarPopup) activeCalendarPopup.dataset.for = name; }
+  };
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'thai-date-clear';
+  clear.textContent = '×';
+  clear.setAttribute('aria-label', 'ล้างวันที่');
+  clear.hidden = true;
+  clear.onclick = () => setDateFieldValue(name, '', true);
+  wrap.append(btn, clear);
+  input.insertAdjacentElement('afterend', wrap);
+  dateButtons.set(name, { btn, clear });
+}
+$('job-dialog').addEventListener('close', closeThaiCalendar);
 const photoQueue = Array.from({length:photoSlotCount},()=>[]);
 const photoCursor = Array(photoSlotCount);
 const photoDataCache = new Map();
@@ -680,13 +809,14 @@ function openJob(job) {
   }
   fields.customer.value = job?.name || '';
   fields.worksite.value = job?.site || '';
-  fields.start.value = job?.start || '';
+  setDateFieldValue('start', job?.start || '', false);
   fields.notes.value = job?.notes || '';
   fields.years.value = warrantyYears(job?.warrantyMonths);
-  job?.rounds.forEach((round,i) => {
-    fields['due'+i].value = round.due;
-    fields['status'+i].value = round.status || (isComplete(round) ? 'washed' : '');
-  });
+  for (let i = 0; i < roundCount; i++) {
+    const round = job?.rounds[i];
+    setDateFieldValue('due' + i, round?.due || '', false);
+    fields['status' + i].value = round ? (round.status || (isComplete(round) ? 'washed' : '')) : '';
+  }
   for (let i=0;i<photoSlotCount;i++) {
     photoQueue[i].length=0;
     photoCursor[i]=null;
@@ -707,7 +837,7 @@ function fillSuggestedDates() {
   try { dates = suggestedDueDates(fields.start.value, monthsFromYears(fields.years.value)); }
   catch { return; }
 
-  for (const i of generatedRounds) fields['due'+i].value = '';
+  for (const i of generatedRounds) setDateFieldValue('due' + i, '', false);
   generatedRounds.clear();
   for (const [i,date] of dates.entries()) {
     const target = fields['due'+i];
@@ -715,7 +845,7 @@ function fillSuggestedDates() {
     if (editedRounds.has(i) || target.value || editing?.rounds[i]?.done || (status && status !== 'waiting')) continue;
     const otherDates = Array.from({length:roundCount},(_,j) => fields['due'+j].value);
     if (otherDates.some((value,j) => value && (j<i && value>date || j>i && value<date))) continue;
-    target.value = date;
+    setDateFieldValue('due' + i, date, false);
     generatedRounds.add(i);
   }
 }
