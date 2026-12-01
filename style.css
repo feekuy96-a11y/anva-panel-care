@@ -191,3 +191,14 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 #viewer-count{text-align:center;font-size:.85rem;color:var(--muted)}
 .viewer-drive-link{font-size:.84rem;color:var(--blue);text-decoration:none;font-weight:700}
 .viewer-drive-link:hover{text-decoration:underline}
+
+.audit-banner{margin:0 20px 14px;padding:12px 14px;border-radius:10px;border:1px solid #c5ddf5;background:#f4f9ff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:.86rem}
+.audit-banner strong{color:var(--navy);margin-right:4px}
+.audit-chip{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:999px;background:white;border:1px solid #bfd7ee;color:var(--navy)}
+.audit-chip.has-issue{background:#fff5e0;border-color:#ebc478;color:#7c4a03}
+.audit-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:white}
+.smart-hint{margin:10px 0 0;padding:8px 11px;border-radius:8px;font-size:.85rem;font-weight:600}
+.smart-hint.warn{background:#fff4df;color:#854f04;border:1px solid #f0cf8b}
+.smart-hint.info{background:#eef6ff;color:#174c80;border:1px solid #cce0f5}
+@media(max-width:660px){.audit-banner{margin-inline:13px}}
+

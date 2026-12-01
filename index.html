@@ -61,8 +61,10 @@
       <div class="filters">
         <label class="search"><svg><use href="#search"/></svg><input id="query" type="search" aria-label="ค้นหารายการ" placeholder="ค้นหาชื่อลูกค้าหรือหน้างาน"></label>
         <select id="filter" aria-label="กรองตามสถานะ"><option value="all">ทุกสถานะ</option><option value="future">ยังไม่ถึงกำหนด</option><option value="soon">ใกล้ถึงกำหนด</option><option value="late">เลยกำหนด</option><option value="done">ล้างเสร็จแล้ว</option><option value="unset">ยังจัดตารางไม่ครบ</option></select>
+        <button id="audit-btn" type="button" disabled>ตรวจความถูกต้อง</button>
         <button id="refresh" type="button">โหลดล่าสุด</button>
       </div>
+      <div id="audit-banner" class="audit-banner" hidden></div>
       <div class="status-legend" aria-label="สีสถานะรอบล้าง"><span class="round-status waiting">รอนัดหมาย</span><span class="round-status washed">ล้างแล้ว</span><span class="round-status cancelled">ยกเลิก</span></div>
       <div id="notice" class="notice" role="status" tabindex="-1" hidden></div>
       <div id="empty" class="empty" hidden></div>
@@ -104,6 +106,8 @@
           <label>วันเริ่มประกัน<input name="start" type="date"></label>
           <label>จำนวนปีที่รับประกัน<input name="years" type="number" min="0" max="50" step="any" inputmode="decimal" placeholder="เช่น 2"></label>
         </div>
+        <p id="job-duplicate-warn" class="smart-hint warn" role="status" hidden></p>
+        <p id="job-warranty-preview" class="smart-hint info" hidden></p>
         <label class="notes-input">หมายเหตุ<textarea name="notes" rows="3" maxlength="1000"></textarea></label>
         <h3 class="round-heading">กำหนดล้าง 7 ครั้ง</h3>
         <p class="help">ระบบเติมวันนัดจากวันเริ่มประกันและจำนวนปีที่รับประกัน แก้ไขวันนัดแต่ละรอบได้</p>

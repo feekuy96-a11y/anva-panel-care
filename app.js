@@ -35,7 +35,8 @@ function cleanJob(value) {
   };
   const notes = typeof value.notes === 'string' ? value.notes.trim() : '';
   if (notes.length > 1000) throw new Error('หมายเหตุต้องไม่เกิน 1,000 ตัวอักษร');
-  const start = date(value.start), end = date(value.end);
+  const start = date(value.start);
+  let end = date(value.end);
   const warrantyMonths = value.warrantyMonths ?? null;
   if (warrantyMonths !== null && (!Number.isInteger(warrantyMonths) || warrantyMonths < 0 || warrantyMonths > 600))
     throw new Error('ระยะประกันต้องเป็นจำนวนเต็ม 0–600 เดือน');
@@ -53,6 +54,9 @@ function cleanJob(value) {
     if (done && !due) throw new Error('กรอกกำหนดล้างก่อนบันทึกวันที่ล้างจริงครั้งที่ ' + (i + 1));
     return {due, done, completed, status};
   });
+  if (!end && start && warrantyMonths !== null && warrantyMonths > 0) {
+    end = dateAfterMonths(start, warrantyMonths);
+  }
   return {name, site, start, end, warrantyMonths, rounds, notes, scheduleReviewed:true};
 }
 function dateAfterMonths(start, months) {
@@ -94,6 +98,8 @@ const bangkokDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Bangkok',ye
 let jobsOnFile = [], currentPage = 1, available = false, editing = null;
 let today = '';
 let lastMutation = 0;
+let activeAuditFilter = null;
+let lastAuditReport = null;
 
 function getApiUrl() {
   const cfg = window.ANVA_CONFIG || {};
@@ -197,8 +203,74 @@ function formatWarranty(job) {
   return years === '' ? '—' : years.toLocaleString('th-TH',{maximumFractionDigits:2}) + ' ปี';
 }
 function filterJobs(indexedJobs, filter, query) {
-  return indexedJobs.filter(({job,status}) => (filter === 'all' || filter === status) &&
-    (job.name.toLowerCase().includes(query) || job.site.toLowerCase().includes(query)));
+  return indexedJobs.filter(({job,status}) => {
+    if (activeAuditFilter && !activeAuditFilter.ids.has(job.id)) return false;
+    return (filter === 'all' || filter === status) &&
+      (job.name.toLowerCase().includes(query) || job.site.toLowerCase().includes(query));
+  });
+}
+function computeLocalAudit(records) {
+  const seen = new Map();
+  const duplicateIds = new Set(), missingStartIds = new Set(), missingWarrantyIds = new Set(),
+    unscheduledIds = new Set(), washedMissingDoneIds = new Set();
+  for (const rec of records) {
+    const key = rec.name.trim().toLowerCase() + '||' + rec.site.trim().toLowerCase();
+    if (seen.has(key)) { duplicateIds.add(seen.get(key)); duplicateIds.add(rec.id); }
+    else seen.set(key, rec.id);
+    if (!rec.start) missingStartIds.add(rec.id);
+    if (rec.warrantyMonths == null) missingWarrantyIds.add(rec.id);
+    if (upcoming(rec).status === 'unset') unscheduledIds.add(rec.id);
+    if (rec.rounds.some(r => roundStatus(r) === 'washed' && !r.done)) washedMissingDoneIds.add(rec.id);
+  }
+  return {
+    totalJobs: records.length,
+    issues: {
+      duplicates: duplicateIds.size,
+      missingStart: missingStartIds.size,
+      missingWarranty: missingWarrantyIds.size,
+      unscheduled: unscheduledIds.size,
+      washedMissingDone: washedMissingDoneIds.size
+    },
+    ids: {
+      duplicates: [...duplicateIds],
+      missingStart: [...missingStartIds],
+      missingWarranty: [...missingWarrantyIds],
+      unscheduled: [...unscheduledIds],
+      washedMissingDone: [...washedMissingDoneIds]
+    }
+  };
+}
+function renderAuditBanner() {
+  const banner = $('audit-banner');
+  if (!lastAuditReport || !available) { banner.hidden = true; return; }
+  banner.hidden = false;
+  const {issues, ids} = lastAuditReport;
+  const totalIssues = issues.duplicates + issues.missingStart + issues.missingWarranty + issues.unscheduled + issues.washedMissingDone;
+  const chips = [
+    {key:'duplicates', label:'ชื่อซ้ำกัน'},
+    {key:'missingStart', label:'ไม่มีวันเริ่มประกัน'},
+    {key:'missingWarranty', label:'ไม่มีระยะประกัน'},
+    {key:'unscheduled', label:'ยังจัดตารางไม่ครบ'},
+    {key:'washedMissingDone', label:'ล้างแล้วไม่ระบุวันที่จริง'}
+  ].filter(c => issues[c.key] > 0);
+  if (!chips.length) {
+    banner.innerHTML = '<strong>ผลตรวจความถูกต้อง:</strong> ข้อมูลครบถ้วน ไม่พบรายการผิดปกติ (' + lastAuditReport.totalJobs + ' รายการ) <button type="button" class="audit-chip" data-audit-close="1">ซ่อน</button>';
+    return;
+  }
+  banner.innerHTML = '<strong>ตรวจพบจุดควรตรวจสอบ (' + totalIssues + '):</strong>' +
+    chips.map(c => '<button type="button" class="audit-chip has-issue" data-audit-key="' + c.key +
+      '" aria-pressed="' + (activeAuditFilter?.key === c.key) + '">' + c.label + ' (' + issues[c.key] + ')</button>').join('') +
+    (activeAuditFilter ? '<button type="button" class="audit-chip" data-audit-clear="1">ล้างตัวกรอง</button>' : '') +
+    '<button type="button" class="audit-chip" data-audit-close="1">ปิด</button>';
+  banner.querySelectorAll('[data-audit-key]').forEach(btn => btn.onclick = () => {
+    const key = btn.dataset.auditKey;
+    activeAuditFilter = activeAuditFilter?.key === key ? null : {key, ids: new Set(ids[key])};
+    currentPage = 1;
+    render();
+  });
+  const clearBtn = banner.querySelector('[data-audit-clear]');
+  if (clearBtn) clearBtn.onclick = () => { activeAuditFilter = null; currentPage = 1; render(); };
+  banner.querySelector('[data-audit-close]').onclick = () => { activeAuditFilter = null; lastAuditReport = null; render(); };
 }
 function indexedSchedule() {
   return sortedJobs().map((job,i) => ({job, number:i+1, ...upcoming(job)}));
@@ -213,7 +285,7 @@ function render() {
   }
   document.querySelectorAll('.stat').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.status === filter)));
   const rows = filterJobs(indexedJobs, filter, query);
-  if (available && filter === 'all' && !query) {
+  if (available && filter === 'all' && !query && !activeAuditFilter) {
     for (let number = rows.length + 1; number <= minSlots; number++) rows.push({number});
   }
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -243,8 +315,10 @@ function render() {
   $('next').disabled = currentPage >= pageCount;
   $('add').disabled = !available;
   $('import').disabled = !available;
+  $('audit-btn').disabled = !available || !indexedJobs.length;
   $('export').disabled = !available || !indexedJobs.length;
   $('print').disabled = $('export').disabled;
+  renderAuditBanner();
 }
 function message(element, text, error = false) {
   element.hidden = !text;
@@ -353,8 +427,15 @@ $('viewer-image').addEventListener('touchend',event => {
 viewer.addEventListener('close',()=>{swipeStart=null; $('viewer-image').removeAttribute('src');});
 for (let i=0;i<photoSlotCount;i++) {
   $('photo-input-'+i).onchange = event => {
-    for (const file of event.target.files) photoQueue[i].push({file,id:crypto.randomUUID()});
-    $('photo-queued-'+i).textContent = photoQueue[i].length + ' รูปรออัปโหลด';
+    const allowed = new Set(['image/jpeg','image/png','image/webp']);
+    const rejected = [];
+    for (const file of event.target.files) {
+      if (!allowed.has(file.type)) { rejected.push(file.name + ' (รองรับเฉพาะ JPG/PNG/WebP)'); continue; }
+      if (file.size > 10*1024*1024) { rejected.push(file.name + ' (ขนาดเกิน 10 MB)'); continue; }
+      photoQueue[i].push({file,id:crypto.randomUUID()});
+    }
+    $('photo-queued-'+i).textContent = photoQueue[i].length ? photoQueue[i].length + ' รูปรออัปโหลด' : '';
+    if (rejected.length) message($('job-error'), 'ไฟล์ไม่ผ่านเงื่อนไข: ' + rejected.join(', '), true);
     event.target.value = '';
   };
   $('photo-clear-'+i).onclick = () => {
@@ -495,6 +576,7 @@ function openJob(job) {
     $('photo-queued-'+i).textContent='';
   }
   for (let i=0;i<roundCount;i++) showRoundPhotos(i);
+  updateFormSmartHints();
   $('job-dialog').showModal();
   photoView = job ? {job,loads:[]} : null;
   if (photoView) {
@@ -519,14 +601,64 @@ function fillSuggestedDates() {
     generatedRounds.add(i);
   }
 }
-fields.start.addEventListener('change',fillSuggestedDates);
-fields.years.addEventListener('change',fillSuggestedDates);
-$('fill-dates').onclick = fillSuggestedDates;
+function updateFormSmartHints() {
+  const nameKey = fields.customer.value.trim().toLowerCase();
+  const siteKey = fields.worksite.value.trim().toLowerCase();
+  const dupWarn = $('job-duplicate-warn');
+  if (nameKey && siteKey) {
+    const dup = jobsOnFile.find(j => j.id !== editing?.id &&
+      j.name.trim().toLowerCase() === nameKey && j.site.trim().toLowerCase() === siteKey);
+    if (dup) {
+      dupWarn.hidden = false;
+      dupWarn.textContent = 'คำเตือน: พบชื่อลูกค้าและหน้างานนี้อยู่แล้วในระบบ (รหัส ' + dup.id.slice(0, 8) + '…) กรุณาตรวจสอบก่อนบันทึกซ้ำ';
+    } else {
+      dupWarn.hidden = true;
+    }
+  } else {
+    dupWarn.hidden = true;
+  }
+
+  const previewEl = $('job-warranty-preview');
+  try {
+    const months = monthsFromYears(fields.years.value);
+    const startVal = fields.start.value;
+    if (validDate(startVal) && months !== null && months > 0) {
+      const endVal = dateAfterMonths(startVal, months);
+      const count = warrantyRoundOffsets(months).length;
+      previewEl.hidden = false;
+      previewEl.textContent = 'วันครบประกันโดยประมาณ: ' + formatDate(endVal) + ' · รอบล้างตามประกัน: ' + count + ' ครั้ง';
+    } else {
+      previewEl.hidden = true;
+    }
+  } catch (err) {
+    previewEl.hidden = false;
+    previewEl.textContent = err.message;
+  }
+
+  // Real-time chronological check for round due dates
+  let prev = '';
+  let orderError = '';
+  for (let i = 0; i < roundCount; i++) {
+    const due = fields['due' + i].value;
+    if (due && prev && due < prev) {
+      orderError = 'กำหนดล้างครั้งที่ ' + (i + 1) + ' ต้องอยู่หลังหรือวันเดียวกับรอบก่อนหน้า';
+      break;
+    }
+    if (due) prev = due;
+  }
+  message($('job-error'), orderError, Boolean(orderError));
+}
+fields.customer.addEventListener('input', updateFormSmartHints);
+fields.worksite.addEventListener('input', updateFormSmartHints);
+fields.start.addEventListener('change', () => { fillSuggestedDates(); updateFormSmartHints(); });
+fields.years.addEventListener('change', () => { fillSuggestedDates(); updateFormSmartHints(); });
+$('fill-dates').onclick = () => { fillSuggestedDates(); updateFormSmartHints(); };
 for (let i=0; i<roundCount; i++) {
   for (const key of ['due','status']) fields[key+i].addEventListener('change', () => {
     if (key === 'status') showRoundPhotos(i);
     editedRounds.add(i);
     generatedRounds.delete(i);
+    updateFormSmartHints();
   });
 }
 jobForm.onsubmit = async event => {
@@ -544,8 +676,10 @@ jobForm.onsubmit = async event => {
       warrantyMonths: monthsFromYears(fields.years.value),
       rounds:Array.from({length:roundCount},(_,i) => {
         const status = fields['status'+i].value;
-        const done = !status || status === 'washed' ? (editing?.rounds[i]?.done || '') : '';
-        return {due:fields['due'+i].value,done,status};
+        const due = fields['due'+i].value;
+        let done = !status || status === 'washed' ? (editing?.rounds[i]?.done || '') : '';
+        if (status === 'washed' && due && !done) done = today;
+        return {due,done,status};
       })});
     for (let i=0;i<photoSlotCount;i++) {
       if (i%2===1 && roundStatus(job.rounds[Math.floor(i/2)]) !== 'washed') continue;
@@ -770,6 +904,20 @@ function resetPage() { currentPage = 1; render(); }
 $('query').oninput = resetPage;
 $('filter').onchange = resetPage;
 $('refresh').onclick = refresh;
+$('audit-btn').onclick = async () => {
+  const btn = $('audit-btn');
+  btn.disabled = true;
+  try {
+    lastAuditReport = await callBackend('jobs.audit');
+  } catch {
+    lastAuditReport = computeLocalAudit(jobsOnFile);
+  } finally {
+    btn.disabled = !available || !jobsOnFile.length;
+    activeAuditFilter = null;
+    currentPage = 1;
+    render();
+  }
+};
 function changePage(offset) {
   currentPage += offset;
   render();
