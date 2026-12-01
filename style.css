@@ -218,7 +218,10 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 #access-retry{margin-top:9px}
 #share-dialog{max-width:530px}
 .round-photos{grid-column:2/-1;min-width:0}
-.round-photos input{margin-block:4px}
+.photo-upload-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.photo-upload-row input[type="file"]{flex:1;min-width:180px;font-size:.82rem}
+.photo-clear-btn{min-height:32px;min-width:32px;padding:5px;color:#9c2539;border-color:#e5c2c7;border-radius:8px}
+.photo-clear-btn:hover:not(:disabled){background:#fff1f1;border-color:#d98a96}
 .photo-gallery{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .photo-gallery img{width:76px;height:76px;object-fit:cover;border-radius:7px;background:#e8f1fb}
 .photo-thumbnail{position:relative}

@@ -207,8 +207,13 @@ function formatWarranty(job) {
   return years === '' ? '—' : years.toLocaleString('th-TH',{maximumFractionDigits:2}) + ' ปี';
 }
 function filterJobs(indexedJobs, filter, query) {
+  const warrantyFilter = $('filter-warranty')?.value || 'all';
   return indexedJobs.filter(({job,status}) => {
     if (activeAuditFilter && !activeAuditFilter.ids.has(job.id)) return false;
+    if (warrantyFilter === '12' && job.warrantyMonths !== 12) return false;
+    if (warrantyFilter === '24' && job.warrantyMonths !== 24) return false;
+    if (warrantyFilter === '36+' && (job.warrantyMonths == null || job.warrantyMonths < 36)) return false;
+    if (warrantyFilter === 'none' && job.warrantyMonths != null) return false;
     return (filter === 'all' || filter === status) &&
       (job.name.toLowerCase().includes(query) || job.site.toLowerCase().includes(query));
   });
@@ -288,8 +293,9 @@ function render() {
     $(status).textContent = available ? indexedJobs.filter(item => item.status === status).length : '–';
   }
   document.querySelectorAll('.stat').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.status === filter)));
+  const warrantyFilter = $('filter-warranty')?.value || 'all';
   const rows = filterJobs(indexedJobs, filter, query);
-  if (available && filter === 'all' && !query && !activeAuditFilter) {
+  if (available && filter === 'all' && warrantyFilter === 'all' && !query && !activeAuditFilter) {
     for (let number = rows.length + 1; number <= minSlots; number++) rows.push({number});
   }
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -444,8 +450,9 @@ const photoLabel = slot => slot % 2 === 0 ? 'รูปก่อนล้าง' 
 const photoSlotInfo = slot => ({round: Math.floor(slot / 2) + 1, phase: slot % 2 === 0 ? 'before' : 'after'});
 function photoFields(i) {
   return '<div class="round-photos" id="photos-' + i + '"><label>' + photoLabel(i) +
-    '<input type="file" multiple accept="image/jpeg,image/png,image/webp" id="photo-input-' + i +
-    '"></label><button type="button" id="photo-clear-' + i + '">ล้างรูปที่รออัปโหลด</button><p class="help" id="photo-queued-' + i +
+    '<div class="photo-upload-row"><input type="file" multiple accept="image/jpeg,image/png,image/webp" id="photo-input-' + i +
+    '"><button type="button" id="photo-clear-' + i + '" class="icon-button photo-clear-btn" hidden title="ล้างรูปที่รออัปโหลด" aria-label="ล้างรูปที่รออัปโหลด">' +
+    icon('trash') + '</button></div></label><p class="help" id="photo-queued-' + i +
     '"></p><div class="photo-gallery" id="photo-gallery-' + i + '"></div></div>';
 }
 $('round-inputs').innerHTML = Array.from({length:roundCount},(_,i) =>
@@ -647,6 +654,11 @@ $('viewer-image').addEventListener('touchend',event => {
   if (Math.abs(dx)>=45 && Math.abs(dx)>Math.abs(dy)) movePhoto(dx<0?1:-1);
 },{passive:true});
 viewer.addEventListener('close',()=>{swipeStart=null; $('viewer-image').removeAttribute('src');});
+function syncPhotoQueueUi(i) {
+  const count = photoQueue[i].length;
+  $('photo-queued-' + i).textContent = count ? count + ' รูปรออัปโหลด' : '';
+  $('photo-clear-' + i).hidden = count === 0;
+}
 for (let i=0;i<photoSlotCount;i++) {
   $('photo-input-'+i).onchange = event => {
     const allowed = new Set(['image/jpeg','image/png','image/webp']);
@@ -656,13 +668,13 @@ for (let i=0;i<photoSlotCount;i++) {
       if (file.size > 10*1024*1024) { rejected.push(file.name + ' (ขนาดเกิน 10 MB)'); continue; }
       photoQueue[i].push({file,id:crypto.randomUUID()});
     }
-    $('photo-queued-'+i).textContent = photoQueue[i].length ? photoQueue[i].length + ' รูปรออัปโหลด' : '';
+    syncPhotoQueueUi(i);
     if (rejected.length) message($('job-error'), 'ไฟล์ไม่ผ่านเงื่อนไข: ' + rejected.join(', '), true);
     event.target.value = '';
   };
   $('photo-clear-'+i).onclick = () => {
     photoQueue[i].length=0;
-    $('photo-queued-'+i).textContent='';
+    syncPhotoQueueUi(i);
   };
 }
 function fileToBase64(file) {
@@ -785,7 +797,7 @@ async function uploadRoundPhotos(job) {
       const base64 = await compressImageIfLarge(file);
       await callBackend('photos.upload', {jobId: job.id, round, phase, photoId: id, base64});
       photoQueue[i].shift();
-      $('photo-queued-'+i).textContent = photoQueue[i].length ? photoQueue[i].length+' รูปรออัปโหลด' : '';
+      syncPhotoQueueUi(i);
     }
   }
 }
@@ -821,7 +833,7 @@ function openJob(job) {
     photoQueue[i].length=0;
     photoCursor[i]=null;
     $('photo-gallery-'+i).replaceChildren();
-    $('photo-queued-'+i).textContent='';
+    syncPhotoQueueUi(i);
   }
   for (let i=0;i<roundCount;i++) showRoundPhotos(i);
   updateFormSmartHints();
@@ -1161,6 +1173,7 @@ for (const container of [$('rows'),$('mobile-rows')]) container.onclick = event 
 function resetPage() { currentPage = 1; render(); }
 $('query').oninput = resetPage;
 $('filter').onchange = resetPage;
+$('filter-warranty').onchange = resetPage;
 $('refresh').onclick = refresh;
 $('audit-btn').onclick = async () => {
   const btn = $('audit-btn');
