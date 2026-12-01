@@ -206,14 +206,37 @@ function formatWarranty(job) {
   const years = warrantyYears(job.warrantyMonths);
   return years === '' ? '—' : years.toLocaleString('th-TH',{maximumFractionDigits:2}) + ' ปี';
 }
+function populateYearFilter(records) {
+  const sel = $('filter-year');
+  if (!sel) return;
+  const currentVal = sel.value || 'all';
+  const years = new Set();
+  for (const job of records) {
+    if (job.start && job.start.length >= 4) years.add(job.start.slice(0, 4));
+    for (const r of (job.rounds || [])) {
+      if (r.due && r.due.length >= 4) years.add(r.due.slice(0, 4));
+    }
+  }
+  const sortedYears = [...years].filter(y => /^\d{4}$/.test(y)).sort();
+  sel.innerHTML = '<option value="all">ทุกปี พ.ศ.</option>' +
+    sortedYears.map(y => '<option value="' + y + '">ปี พ.ศ. ' + (Number(y) + 543) + '</option>').join('');
+  sel.value = sortedYears.includes(currentVal) ? currentVal : 'all';
+}
+
 function filterJobs(indexedJobs, filter, query) {
   const warrantyFilter = $('filter-warranty')?.value || 'all';
+  const yearFilter = $('filter-year')?.value || 'all';
   return indexedJobs.filter(({job,status}) => {
     if (activeAuditFilter && !activeAuditFilter.ids.has(job.id)) return false;
     if (warrantyFilter === '12' && job.warrantyMonths !== 12) return false;
     if (warrantyFilter === '24' && job.warrantyMonths !== 24) return false;
     if (warrantyFilter === '36+' && (job.warrantyMonths == null || job.warrantyMonths < 36)) return false;
     if (warrantyFilter === 'none' && job.warrantyMonths != null) return false;
+    if (yearFilter !== 'all') {
+      const hasYear = (job.start && job.start.startsWith(yearFilter)) ||
+        (job.rounds || []).some(r => r.due && r.due.startsWith(yearFilter));
+      if (!hasYear) return false;
+    }
     return (filter === 'all' || filter === status) &&
       (job.name.toLowerCase().includes(query) || job.site.toLowerCase().includes(query));
   });
@@ -288,14 +311,16 @@ function render() {
   updateToday();
   const filter = $('filter').value, query = $('query').value.trim().toLowerCase();
   const indexedJobs = indexedSchedule();
+  if (available) populateYearFilter(jobsOnFile);
   $('total').textContent = available ? indexedJobs.length.toLocaleString('th-TH') : '–';
   for (const status of ['soon','late','done']) {
     $(status).textContent = available ? indexedJobs.filter(item => item.status === status).length : '–';
   }
   document.querySelectorAll('.stat').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.status === filter)));
   const warrantyFilter = $('filter-warranty')?.value || 'all';
+  const yearFilter = $('filter-year')?.value || 'all';
   const rows = filterJobs(indexedJobs, filter, query);
-  if (available && filter === 'all' && warrantyFilter === 'all' && !query && !activeAuditFilter) {
+  if (available && filter === 'all' && warrantyFilter === 'all' && yearFilter === 'all' && !query && !activeAuditFilter) {
     for (let number = rows.length + 1; number <= minSlots; number++) rows.push({number});
   }
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -1174,6 +1199,7 @@ function resetPage() { currentPage = 1; render(); }
 $('query').oninput = resetPage;
 $('filter').onchange = resetPage;
 $('filter-warranty').onchange = resetPage;
+$('filter-year').onchange = resetPage;
 $('refresh').onclick = refresh;
 $('audit-btn').onclick = async () => {
   const btn = $('audit-btn');
