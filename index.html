@@ -32,19 +32,7 @@
       <div class="today"><svg><use href="#calendar"/></svg><span id="today"></span></div>
     </div>
   </header>
-  <section id="access-panel" class="wrap access-panel" aria-labelledby="access-title">
-    <h1 id="access-title">ตารางล้างแผงโซลาร์เซลล์</h1>
-    <p id="access-message" role="status">กำลังตรวจสอบสิทธิ์เข้าถึง…</p>
-    <form id="access-form">
-      <label for="access-code">ลิงก์เต็มหรือรหัสเข้าถึง</label>
-      <div class="access-input-row">
-        <input id="access-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" required>
-        <button class="primary" id="access-submit" type="submit">เข้าใช้งาน</button>
-      </div>
-    </form>
-    <button id="access-retry" type="button" hidden>ลองใหม่</button>
-  </section>
-  <main id="dashboard" class="wrap" hidden>
+  <main id="dashboard" class="wrap">
     <section class="intro">
       <div class="intro-copy">
         <div class="kicker"><svg><use href="#calendar"/></svg> งานบริการหลังการขาย</div>
@@ -88,10 +76,6 @@
       <footer class="panel-footer"><span id="display-count"></span><div class="pager"><button id="prev" type="button">ก่อนหน้า</button><span id="page"></span><button id="next" type="button">ถัดไป</button></div></footer>
     </section>
     <p class="footnote">ใกล้ถึงกำหนดคือวันนัดตั้งแต่วันนี้ถึงอีก 3 เดือน · ล้างเสร็จแล้วเมื่อล้างครบจำนวนรอบตามระยะประกัน</p>
-    <div class="team-link-footer">
-      <span id="copy-link-status" class="notice" role="status" hidden></span>
-      <button id="copy-link" type="button" hidden>คัดลอกลิงก์ให้ทีม</button>
-    </div>
   </main>
 
   <section id="print-report" class="print-report" aria-hidden="true"></section>
@@ -106,17 +90,6 @@
         <a id="viewer-drive-link" class="viewer-drive-link" target="_blank" rel="noopener noreferrer" hidden>เปิดใน Google Drive</a>
         <button type="button" id="viewer-next">ถัดไป</button>
       </footer>
-    </form>
-  </dialog>
-
-  <dialog id="share-dialog" aria-labelledby="share-title">
-    <form method="dialog">
-      <header class="dialog-header"><h2 id="share-title">ลิงก์เข้าถึงสำหรับทีม</h2></header>
-      <div class="dialog-body">
-        <label>คัดลอกลิงก์เต็ม<input id="share-value" type="text" readonly></label>
-        <p class="help">ผู้ที่ได้รับลิงก์สามารถดูและแก้ไขรายการได้</p>
-      </div>
-      <footer class="dialog-footer"><button type="submit">ปิด</button></footer>
     </form>
   </dialog>
 

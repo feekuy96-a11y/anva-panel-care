@@ -91,31 +91,9 @@ const collator = new Intl.Collator('th');
 const shortDate = new Intl.DateTimeFormat('th-TH', {day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'});
 const longDate = new Intl.DateTimeFormat('th-TH', {day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'});
 const bangkokDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'});
-const SESSION_STORAGE_KEY = 'anva_session_token_v1';
-
 let jobsOnFile = [], currentPage = 1, available = false, editing = null;
 let today = '';
 let lastMutation = 0;
-let memorySessionToken = '';
-
-function getStoredSessionToken() {
-  if (memorySessionToken) return memorySessionToken;
-  try {
-    const stored = localStorage.getItem(SESSION_STORAGE_KEY) || '';
-    if (stored) memorySessionToken = stored;
-    return stored;
-  } catch {
-    return memorySessionToken;
-  }
-}
-
-function setStoredSessionToken(token) {
-  memorySessionToken = token || '';
-  try {
-    if (token) localStorage.setItem(SESSION_STORAGE_KEY, token);
-    else localStorage.removeItem(SESSION_STORAGE_KEY);
-  } catch {}
-}
 
 function getApiUrl() {
   const cfg = window.ANVA_CONFIG || {};
@@ -126,27 +104,20 @@ function getApiUrl() {
 
 function getActorLabel() {
   const cfg = window.ANVA_CONFIG || {};
-  return (typeof cfg.ACTOR_LABEL === 'string' && cfg.ACTOR_LABEL.trim()) || 'web-team';
-}
-
-function currentFrontendUrl() {
-  if (!location.origin || location.origin === 'null') return '';
-  return location.origin + location.pathname;
+  return (typeof cfg.ACTOR_LABEL === 'string' && cfg.ACTOR_LABEL.trim()) || 'owner';
 }
 
 /**
  * Sends CORS-preflight-free JSON POST requests to Google Apps Script Web App (/exec).
  * Uses Content-Type: text/plain;charset=utf-8, credentials: 'omit', redirect: 'follow'.
  */
-async function callBackend(action, data = {}, options = {}) {
+async function callBackend(action, data = {}) {
   const apiUrl = getApiUrl();
   if (!apiUrl) {
     throw new Error('ยังไม่ได้ตั้งค่า Apps Script Web App URL ในไฟล์ config.js (ช่อง API_URL)');
   }
-  const requireAuth = options.requireAuth !== false;
   const payload = {
     action,
-    token: requireAuth ? getStoredSessionToken() : '',
     data,
     actor: getActorLabel(),
     origin: location.origin && location.origin !== 'null' ? location.origin : ''
@@ -171,16 +142,8 @@ async function callBackend(action, data = {}, options = {}) {
   }
 
   if (result.ok !== true) {
-    const status = result.status || response.status || 500;
-    if (status === 401 && !options.skipAuthReset) {
-      setStoredSessionToken('');
-      showAccess('กรุณาเปิดเว็บจากลิงก์เข้าถึงที่อันวาส่งให้');
-      const error = new Error(result.error || 'กรุณาเปิดเว็บจากลิงก์เข้าถึงของอันวา');
-      error.status = 401;
-      throw error;
-    }
     const error = new Error(result.error || 'โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่');
-    error.status = status;
+    error.status = result.status || response.status || 500;
     throw error;
   }
   return result.data;
@@ -296,18 +259,11 @@ async function refresh() {
     const rows = await callBackend('jobs.list');
     if (revision !== lastMutation) return;
     available = true;
-    $('access-panel').hidden = true;
-    $('dashboard').hidden = false;
-    $('copy-link').hidden = false;
     jobsOnFile = rows;
     message($('notice'),'');
   } catch (e) {
     if (revision !== lastMutation) return;
-    if (available) message($('notice'),e.message,true);
-    else if (e.status !== 401) {
-      $('access-message').textContent = e.message;
-      $('access-retry').hidden = false;
-    }
+    message($('notice'),e.message,true);
   }
   finally { $('refresh').disabled = false; render(); }
 }
@@ -826,103 +782,5 @@ for (const button of document.querySelectorAll('.stat')) button.onclick = () => 
   $('filter').value = button.dataset.status;
   resetPage();
 };
-function showAccess(text, retry = false) {
-  available = false;
-  lastMutation++;
-  jobsOnFile = [];
-  $('print-report').replaceChildren();
-  document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
-  $('dashboard').hidden = true;
-  $('copy-link').hidden = true;
-  message($('copy-link-status'),'');
-  $('share-value').value = '';
-  $('access-panel').hidden = false;
-  $('access-message').textContent = text;
-  $('access-retry').hidden = !retry;
-  render();
-}
-function codeFromInput(value) {
-  const text = value.trim();
-  if (/^[A-Za-z0-9_-]{32}$/.test(text)) return text;
-  try {
-    const url = new URL(text);
-    const fromHash = /^#?access=([A-Za-z0-9_-]{32})$/.exec(url.hash)?.[1];
-    if (fromHash) return fromHash;
-    const fromQuery = url.searchParams.get('access');
-    if (fromQuery && /^[A-Za-z0-9_-]{32}$/.test(fromQuery)) return fromQuery;
-  } catch {}
-  return null;
-}
-function clearAccessFromUrl() {
-  try {
-    if (location.hash.includes('access=') || location.search.includes('access=')) {
-      const cleanUrl = new URL(location.href);
-      cleanUrl.hash = '';
-      cleanUrl.searchParams.delete('access');
-      history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
-    }
-  } catch {}
-}
-async function enterWithCode(code) {
-  try {
-    const session = await callBackend('session.create', {accessKey: code}, {requireAuth: false, skipAuthReset: true});
-    setStoredSessionToken(session.sessionToken);
-    $('access-code').value = '';
-    clearAccessFromUrl();
-    await refresh();
-  } catch (e) {
-    setStoredSessionToken('');
-    showAccess(
-      e.status === 401 ? 'ลิงก์หรือรหัสไม่ถูกต้อง กรุณาตรวจสอบแล้วลองใหม่' : (e.message || 'เปิดเว็บไม่ได้ กรุณาลองใหม่'),
-      e.status !== 401
-    );
-  }
-}
-async function startAccess() {
-  if (!getApiUrl()) {
-    showAccess('ยังไม่ได้ตั้งค่า Apps Script Web App URL ในไฟล์ config.js กรุณาใส่ URL ก่อนเปิดใช้งาน', false);
-    return;
-  }
-  const code = codeFromInput(location.href);
-  if (code) await enterWithCode(code);
-  else if (getStoredSessionToken()) await refresh();
-  else showAccess('กรุณาเปิดเว็บจากลิงก์เข้าถึงที่อันวาส่งให้ หรือวางรหัสเข้าถึงด้านล่าง');
-}
-$('access-form').onsubmit = async event => {
-  event.preventDefault();
-  const code = codeFromInput($('access-code').value);
-  if (!code) {
-    showAccess('กรุณาวางลิงก์เต็มที่มีรหัสท้ายลิงก์ หรือวางรหัสเข้าถึงที่อันวาส่งให้');
-    $('access-code').focus();
-    return;
-  }
-  $('access-submit').disabled = true;
-  try { await enterWithCode(code); }
-  finally { $('access-submit').disabled = false; }
-};
-$('access-retry').onclick = () => {
-  const code = codeFromInput($('access-code').value);
-  if (code) return enterWithCode(code);
-  return startAccess();
-};
-$('copy-link').onclick = async () => {
-  const button = $('copy-link');
-  button.disabled = true;
-  message($('copy-link-status'),'');
-  try {
-    const {url} = await callBackend('session.shareLink', {frontendUrl: currentFrontendUrl()});
-    try {
-      await navigator.clipboard.writeText(url);
-      message($('copy-link-status'),'คัดลอกลิงก์แล้ว ส่งให้ทีมได้เลย');
-    } catch {
-      $('share-value').value = url;
-      $('share-dialog').showModal();
-      $('share-value').select();
-    }
-  } catch (e) {
-    if (e.status !== 401) message($('copy-link-status'), e.message || 'คัดลอกลิงก์ไม่สำเร็จ กรุณาลองใหม่', true);
-  }
-  finally { button.disabled = false; }
-};
 render();
-startAccess();
+refresh();
