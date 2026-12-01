@@ -26,6 +26,7 @@
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v12m-4-4 4 4 4-4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
     <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></symbol>
     <symbol id="edit" viewBox="0 0 24 24"><path d="m4 20 4-.7L20 7l-3-3L5 16l-1 4Zm10-13 3 3"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   </svg>
@@ -67,6 +68,8 @@
         <select id="filter" aria-label="กรองตามสถานะ"><option value="all">ทุกสถานะ</option><option value="future">ยังไม่ถึงกำหนด</option><option value="soon">ใกล้ถึงกำหนด</option><option value="late">เลยกำหนด</option><option value="done">ล้างเสร็จแล้ว</option><option value="unset">ยังจัดตารางไม่ครบ</option></select>
         <select id="filter-warranty" aria-label="กรองตามระยะประกัน"><option value="all">ทุกระยะประกัน</option><option value="12">ประกัน 1 ปี</option><option value="24">ประกัน 2 ปี</option><option value="36+">ประกัน 3 ปีขึ้นไป</option><option value="none">ยังไม่ระบุประกัน</option></select>
         <select id="filter-year" aria-label="กรองตามปี พ.ศ."><option value="all">ทุกปี พ.ศ.</option></select>
+        <select id="filter-month" aria-label="กรองตามเดือน"><option value="all">ทุกเดือน</option><option value="01">มกราคม</option><option value="02">กุมภาพันธ์</option><option value="03">มีนาคม</option><option value="04">เมษายน</option><option value="05">พฤษภาคม</option><option value="06">มิถุนายน</option><option value="07">กรกฎาคม</option><option value="08">สิงหาคม</option><option value="09">กันยายน</option><option value="10">ตุลาคม</option><option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option></select>
+        <select id="filter-round" aria-label="กรองตามรอบล้าง"><option value="all">ทุกรอบล้าง</option><option value="1">รอบถัดไป: ครั้งที่ 1</option><option value="2">รอบถัดไป: ครั้งที่ 2</option><option value="3">รอบถัดไป: ครั้งที่ 3</option><option value="4">รอบถัดไป: ครั้งที่ 4</option><option value="5">รอบถัดไป: ครั้งที่ 5</option><option value="6">รอบถัดไป: ครั้งที่ 6</option><option value="7">รอบถัดไป: ครั้งที่ 7</option></select>
         <button id="audit-btn" type="button" disabled title="สแกนหาข้อมูลที่ขาดหรือซ้ำกันอัตโนมัติ">ตรวจความถูกต้อง</button>
         <button id="refresh" type="button" title="ดึงข้อมูลล่าสุดจาก Google Sheets">โหลดล่าสุด</button>
       </div>
@@ -100,6 +103,14 @@
         <a id="viewer-drive-link" class="viewer-drive-link" target="_blank" rel="noopener noreferrer" hidden>เปิดใน Google Drive</a>
         <button type="button" id="viewer-next">ถัดไป</button>
       </footer>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <form method="dialog">
+      <header class="dialog-header"><h2 id="detail-title">รายละเอียดรายการล้างแผง</h2><button type="button" class="icon-button close-dialog" aria-label="ปิด"><svg><use href="#close"/></svg></button></header>
+      <div id="detail-body" class="dialog-body detail-body"></div>
+      <footer class="dialog-footer"><button type="button" id="detail-edit" class="primary">แก้ไขรายการนี้</button><button type="submit">ปิด</button></footer>
     </form>
   </dialog>
 

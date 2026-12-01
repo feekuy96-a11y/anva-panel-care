@@ -188,9 +188,11 @@ function sortedJobs() {
 }
 function jobActions(job) {
   const id = escapeText(job.id), name = escapeText(job.name);
-  return '<div class="job-actions"><button type="button" data-edit="' + id + '" class="icon-button" aria-label="แก้ไข ' + name +
-    '">' + icon('edit') + '</button><button type="button" data-delete="' + id + '" class="icon-button delete-button" aria-label="ลบ ' +
-    name + '">' + icon('trash') + ' ลบ</button></div>';
+  return '<div class="job-actions">' +
+    '<button type="button" data-view="' + id + '" class="icon-button view-button" title="ดูรายละเอียด" aria-label="ดูรายละเอียด ' + name + '">' + icon('eye') + '</button>' +
+    '<button type="button" data-edit="' + id + '" class="icon-button" title="แก้ไข" aria-label="แก้ไข ' + name + '">' + icon('edit') + '</button>' +
+    '<button type="button" data-delete="' + id + '" class="icon-button delete-button" title="ลบ" aria-label="ลบ ' + name + '">' + icon('trash') + ' ลบ</button>' +
+    '</div>';
 }
 function roundStatusText(status) {
   return status === 'unspecified' ? '-' : roundStatuses[status];
@@ -226,7 +228,9 @@ function populateYearFilter(records) {
 function filterJobs(indexedJobs, filter, query) {
   const warrantyFilter = $('filter-warranty')?.value || 'all';
   const yearFilter = $('filter-year')?.value || 'all';
-  return indexedJobs.filter(({job,status}) => {
+  const monthFilter = $('filter-month')?.value || 'all';
+  const roundFilter = $('filter-round')?.value || 'all';
+  return indexedJobs.filter(({job,status,index}) => {
     if (activeAuditFilter && !activeAuditFilter.ids.has(job.id)) return false;
     if (warrantyFilter === '12' && job.warrantyMonths !== 12) return false;
     if (warrantyFilter === '24' && job.warrantyMonths !== 24) return false;
@@ -236,6 +240,15 @@ function filterJobs(indexedJobs, filter, query) {
       const hasYear = (job.start && job.start.startsWith(yearFilter)) ||
         (job.rounds || []).some(r => r.due && r.due.startsWith(yearFilter));
       if (!hasYear) return false;
+    }
+    if (monthFilter !== 'all') {
+      const hasMonth = (job.start && job.start.slice(5, 7) === monthFilter) ||
+        (job.rounds || []).some(r => r.due && r.due.slice(5, 7) === monthFilter);
+      if (!hasMonth) return false;
+    }
+    if (roundFilter !== 'all') {
+      const targetRoundIdx = Number(roundFilter) - 1;
+      if (index !== targetRoundIdx) return false;
     }
     return (filter === 'all' || filter === status) &&
       (job.name.toLowerCase().includes(query) || job.site.toLowerCase().includes(query));
@@ -319,8 +332,10 @@ function render() {
   document.querySelectorAll('.stat').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.status === filter)));
   const warrantyFilter = $('filter-warranty')?.value || 'all';
   const yearFilter = $('filter-year')?.value || 'all';
+  const monthFilter = $('filter-month')?.value || 'all';
+  const roundFilter = $('filter-round')?.value || 'all';
   const rows = filterJobs(indexedJobs, filter, query);
-  if (available && filter === 'all' && warrantyFilter === 'all' && yearFilter === 'all' && !query && !activeAuditFilter) {
+  if (available && filter === 'all' && warrantyFilter === 'all' && yearFilter === 'all' && monthFilter === 'all' && roundFilter === 'all' && !query && !activeAuditFilter) {
     for (let number = rows.length + 1; number <= minSlots; number++) rows.push({number});
   }
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -1187,12 +1202,102 @@ $('delete-form').onsubmit = async event => {
   } catch (e) { message($('delete-error'),e.message,true); }
   finally { button.disabled = false; }
 };
+let viewingJob = null;
+async function openDetail(job) {
+  viewingJob = job;
+  const info = upcoming(job);
+  const endDate = job.end || (validDate(job.start) && job.warrantyMonths ? dateAfterMonths(job.start, job.warrantyMonths) : '');
+  $('detail-title').textContent = job.name;
+  const roundRowsHtml = job.rounds.map((r, idx) => {
+    const st = roundStatus(r);
+    return '<tr><td>ครั้งที่ ' + (idx + 1) + '</td><td>' + formatDate(r.due) + '</td><td><span class="round-status ' + st + '">' +
+      roundStatusText(st) + '</span></td><td>' + formatDate(r.done) + '</td></tr>';
+  }).join('');
+
+  $('detail-body').innerHTML =
+    '<section class="detail-section"><h3>1. ข้อมูลลูกค้าและหน้างาน</h3><div class="detail-grid">' +
+      '<div class="detail-item"><small>ชื่อลูกค้า</small><strong>' + escapeText(job.name) + '</strong></div>' +
+      '<div class="detail-item"><small>หน้างาน</small><strong>' + escapeText(job.site) + '</strong></div>' +
+      '<div class="detail-item"><small>สถานะรอบถัดไป</small>' + badge(info.status) + '</div>' +
+      '<div class="detail-item"><small>รหัสรายการ / ฉบับที่</small><span>' + escapeText(job.id.slice(0, 8)) + '… · ฉบับที่ ' + job.revision + '</span></div>' +
+    '</div></section>' +
+    '<section class="detail-section"><h3>2. การรับประกันและหมายเหตุ</h3><div class="detail-grid">' +
+      '<div class="detail-item"><small>วันเริ่มประกัน</small><strong>' + formatDate(job.start) + '</strong></div>' +
+      '<div class="detail-item"><small>วันครบประกัน</small><strong>' + formatDate(endDate) + '</strong></div>' +
+      '<div class="detail-item"><small>ระยะเวลารับประกัน</small><strong>' + formatWarranty(job) + '</strong></div>' +
+      '<div class="detail-item"><small>หมายเหตุ</small><span>' + (job.notes ? escapeText(job.notes) : '—') + '</span></div>' +
+    '</div></section>' +
+    '<section class="detail-section"><h3>3. ตารางรอบล้างทั้ง 7 ครั้ง</h3><table class="detail-rounds">' +
+      '<thead><tr><th>รอบ</th><th>วันนัด</th><th>สถานะ</th><th>วันที่ล้างจริง</th></tr></thead>' +
+      '<tbody>' + roundRowsHtml + '</tbody></table></section>' +
+    '<section class="detail-section"><h3>4. รูปภาพประกอบแยกตามรอบ</h3><div id="detail-photos-wrap"><p class="help">กำลังตรวจสอบรูปภาพจาก Google Drive…</p></div></section>';
+
+  $('detail-dialog').showModal();
+
+  const wrap = $('detail-photos-wrap');
+  const slots = [];
+  for (let r = 1; r <= roundCount; r++) {
+    slots.push({ round: r, phase: 'before', label: 'ครั้งที่ ' + r + ' · ก่อนล้าง' });
+    slots.push({ round: r, phase: 'after', label: 'ครั้งที่ ' + r + ' · หลังล้าง' });
+  }
+  const results = await Promise.all(slots.map(async s => {
+    try {
+      const page = await callBackend('photos.list', { jobId: job.id, round: s.round, phase: s.phase, cursor: '' });
+      return { ...s, files: page.files || [] };
+    } catch {
+      return { ...s, files: [] };
+    }
+  }));
+  if (viewingJob !== job || !$('detail-dialog').open) return;
+
+  const nonEmpty = results.filter(s => s.files.length > 0);
+  if (!nonEmpty.length) {
+    wrap.innerHTML = '<p class="help">ยังไม่มีรูปภาพแนบในรายการนี้</p>';
+    return;
+  }
+  wrap.replaceChildren();
+  for (const group of nonEmpty) {
+    const groupEl = document.createElement('div');
+    groupEl.className = 'detail-photo-group';
+    const h4 = document.createElement('h4');
+    h4.textContent = group.label + ' (' + group.files.length + ' รูป)';
+    const grid = document.createElement('div');
+    grid.className = 'detail-photo-grid';
+    for (const fileMeta of group.files) {
+      const photoId = typeof fileMeta === 'string' ? fileMeta : fileMeta.id;
+      const a = document.createElement('a');
+      a.href = (typeof fileMeta === 'object' && fileMeta.driveUrl) ? fileMeta.driveUrl : '#';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.title = 'เปิดรูปขนาดเต็มใน Google Drive';
+      const img = document.createElement('img');
+      img.alt = group.label;
+      img.loading = 'lazy';
+      a.append(img);
+      grid.append(a);
+      fetchPhotoDataUrl(job.id, group.round, group.phase, photoId).then(pd => {
+        if (viewingJob !== job || !$('detail-dialog').open) return;
+        img.src = pd.dataUrl;
+        if (pd.driveUrl) a.href = pd.driveUrl;
+      }).catch(() => {});
+    }
+    groupEl.append(h4, grid);
+    wrap.append(groupEl);
+  }
+}
+$('detail-edit').onclick = () => {
+  const job = viewingJob;
+  $('detail-dialog').close();
+  if (job) openJob(job);
+};
+
 for (const container of [$('rows'),$('mobile-rows')]) container.onclick = event => {
-  const button = event.target.closest('[data-edit],[data-delete]');
+  const button = event.target.closest('[data-view],[data-edit],[data-delete]');
   if (!button) return;
-  const job = jobsOnFile.find(item => item.id === (button.dataset.edit || button.dataset.delete));
+  const job = jobsOnFile.find(item => item.id === (button.dataset.view || button.dataset.edit || button.dataset.delete));
   if (!job) return;
-  if (button.dataset.delete) openDelete(job);
+  if (button.dataset.view) openDetail(job);
+  else if (button.dataset.delete) openDelete(job);
   else openJob(job);
 };
 function resetPage() { currentPage = 1; render(); }
@@ -1200,6 +1305,8 @@ $('query').oninput = resetPage;
 $('filter').onchange = resetPage;
 $('filter-warranty').onchange = resetPage;
 $('filter-year').onchange = resetPage;
+$('filter-month').onchange = resetPage;
+$('filter-round').onchange = resetPage;
 $('refresh').onclick = refresh;
 $('audit-btn').onclick = async () => {
   const btn = $('audit-btn');

@@ -68,8 +68,11 @@ table{border-collapse:separate;border-spacing:0;width:100%;min-width:1320px;font
 th,td{text-align:left;padding:10px 9px;white-space:nowrap;border-bottom:1px solid #e1ecf7}
 th{position:sticky;top:0;background:#e1effc;color:#1a416d;z-index:1}
 th:first-child,td:first-child{text-align:center;padding-inline:12px;font-variant-numeric:tabular-nums;color:#526d8d}
+th:last-child,td:last-child{position:sticky;right:0;z-index:2;box-shadow:-6px 0 12px #03285712}
+th:last-child{z-index:3;background:#e1effc}
 td{height:50px;background:white;font-variant-numeric:tabular-nums}
 tr:nth-child(even) td{background:#edf6ff}
+tbody tr:hover td,tbody tr:hover td:last-child{background:#e7f2ff}
 th.customer,td.customer{min-width:195px;max-width:260px}
 td.customer{white-space:normal;overflow-wrap:anywhere}
 .customer strong,.customer small{display:block}
@@ -202,9 +205,24 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 #delete-dialog{max-width:480px}
 #delete-name{overflow-wrap:anywhere}
 @media(max-width:660px){
-  .job-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;padding-top:6px;border-top:1px dashed #dce7f3}
+  .job-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;padding-top:6px;border-top:1px dashed #dce7f3}
   .job-actions button{min-height:42px;width:100%}
 }
+#detail-dialog{width:min(780px,calc(100% - 24px))}
+.detail-section{margin-bottom:16px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#fbfdff}
+.detail-section h3{font-size:1rem;color:var(--navy);margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #e3eef9}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.detail-item small{display:block;font-size:.78rem;color:var(--muted);font-weight:700}
+.detail-item strong,.detail-item span{display:block;font-size:.94rem;color:var(--ink);overflow-wrap:anywhere}
+.detail-rounds{width:100%;min-width:0;font-size:.86rem;border-collapse:collapse}
+.detail-rounds th,.detail-rounds td{position:static;box-shadow:none;padding:7px 8px;height:auto;border-bottom:1px solid #e6eff8;background:transparent!important}
+.detail-rounds th{background:#eef5fd!important;color:var(--navy)}
+.detail-photo-group{margin-top:10px}
+.detail-photo-group h4{margin:0 0 6px;font-size:.86rem;color:var(--blue)}
+.detail-photo-grid{display:flex;flex-wrap:wrap;gap:8px}
+.detail-photo-grid a{display:block;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.detail-photo-grid img{display:block;width:88px;height:88px;object-fit:cover;background:#e8f1fb}
+@media(max-width:660px){.detail-grid{grid-template-columns:1fr}}
 
 .access-panel{padding-block:36px}
 .access-panel p{margin:8px 0 16px;color:var(--muted)}
