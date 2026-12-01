@@ -13,9 +13,15 @@ svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.8;
 .top-btn svg{stroke:#e4effd}
 .top-btn-menu{background:#ffffff14}
 .top-btn:hover:not(:disabled){background:#ffffff26;border-color:#ffffff66;transform:translateY(-1px);color:#fff}
+.top-btn-menu:hover:not(:disabled),.top-btn-menu[aria-expanded="true"],.top-btn-menu:active:not(:disabled){background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:#7dd3fc;color:#fff;box-shadow:0 6px 16px #0ea5e947}
+.top-btn-menu:hover:not(:disabled) svg,.top-btn-menu[aria-expanded="true"] svg,.top-btn-menu:active:not(:disabled) svg{stroke:#fff}
 .file-menu-list{position:absolute;right:0;top:calc(100% + 8px);z-index:45;min-width:210px;background:white;border:1px solid #bfd7ee;border-radius:12px;padding:6px;box-shadow:0 16px 36px #03285738;display:flex;flex-direction:column;gap:4px;animation:anva-pop .15s ease}
 .menu-item{width:100%;justify-content:flex-start;min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:var(--ink);font-size:.88rem}
 .menu-item:hover:not(:disabled){background:#edf6ff;transform:none;box-shadow:none}
+.menu-item.menu-import:hover:not(:disabled),.menu-item.menu-import:focus-visible{background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff}
+.menu-item.menu-print:hover:not(:disabled),.menu-item.menu-print:focus-visible{background:linear-gradient(135deg,#7c3aed,#8b5cf6);color:#fff}
+.menu-item.menu-export:hover:not(:disabled),.menu-item.menu-export:focus-visible{background:linear-gradient(135deg,#059669,#10b981);color:#fff}
+.menu-item:hover:not(:disabled) svg,.menu-item:focus-visible svg{stroke:#fff}
 .menu-import svg{stroke:#0284c7}
 .menu-print svg{stroke:#7c3aed}
 .menu-export svg{stroke:#059669}
@@ -37,7 +43,7 @@ h1{font-size:clamp(1.95rem,3vw,2.65rem);letter-spacing:-.03em;color:var(--navy);
 button,input,select,textarea{font:inherit;transition:transform .14s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease}
 button,select{min-height:42px}
 button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:white;color:var(--navy);border:1px solid #cddceb;border-radius:10px;padding:8px 14px;font-weight:700;font-size:.9rem;cursor:pointer;position:relative}
-button:hover:not(:disabled):not(.stat):not(.primary):not(.action-btn):not(.top-btn){background:#edf6ff;border-color:#7fb2df;transform:translateY(-1px);box-shadow:0 4px 12px #14528918}
+button:hover:not(:disabled):not(.stat):not(.primary):not(.action-btn):not(.top-btn):not(.menu-item){background:#edf6ff;border-color:#7fb2df;transform:translateY(-1px);box-shadow:0 4px 12px #14528918}
 button:active:not(:disabled){transform:scale(.97);box-shadow:none}
 button:disabled{opacity:.55;cursor:default}
 .primary{background:linear-gradient(135deg,#032857 0%,#0e4f96 100%);border-color:#0b4280;color:white;white-space:nowrap;box-shadow:0 6px 16px #0328572e}
@@ -241,7 +247,8 @@ dialog form{display:flex;flex-direction:column;max-height:90dvh}
 .detail-section h3{font-size:1rem;color:var(--navy);margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #e3eef9}
 .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
 .detail-item small{display:block;font-size:.78rem;color:var(--muted);font-weight:700}
-.detail-item strong,.detail-item span{display:block;font-size:.94rem;color:var(--ink);overflow-wrap:anywhere}
+.detail-item strong,.detail-item span:not(.badge){display:block;font-size:.94rem;color:var(--ink);overflow-wrap:anywhere}
+.detail-item .badge{display:inline-flex;color:#fff;margin-top:4px}
 .detail-rounds{width:100%;min-width:0;font-size:.86rem;border-collapse:collapse}
 .detail-rounds th,.detail-rounds td{position:static;box-shadow:none;padding:7px 8px;height:auto;border-bottom:1px solid #e6eff8;background:transparent!important}
 .detail-rounds th{background:#eef5fd!important;color:var(--navy)}
@@ -374,6 +381,11 @@ tbody tr:hover td{background:#e7f2ff}
 #detail-dialog .tl-item{padding-bottom:0;padding-left:0}
 #detail-dialog .tl-item:not(:last-child)::before{display:none}
 #detail-dialog .tl-content{height:100%}
+#detail-dialog .round-status{color:#fff;border:0;box-shadow:0 2px 6px #03285720}
+#detail-dialog .round-status.washed{background:linear-gradient(135deg,#059669,#10b981)}
+#detail-dialog .round-status.waiting{background:linear-gradient(135deg,#be123c,#ef4444)}
+#detail-dialog .round-status.cancelled{background:linear-gradient(135deg,#0284c7,#38bdf8)}
+#detail-dialog .round-status.unspecified{background:#64748b}
 
 /* === PWA Install Button & Dismissible Banner === */
 .top-btn-install{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:#7dd3fc99;color:#fff;font-weight:700}

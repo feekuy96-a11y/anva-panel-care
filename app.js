@@ -1380,18 +1380,12 @@ async function openDetail(job) {
   const info = upcoming(job);
   const endDate = job.end || (validDate(job.start) && job.warrantyMonths ? dateAfterMonths(job.start, job.warrantyMonths) : '');
   $('detail-title').textContent = (job.site && job.site !== job.name) ? (job.name + ' · ' + job.site) : job.name;
-  const roundRowsHtml = job.rounds.map((r, idx) => {
-    const st = roundStatus(r);
-    return '<tr><td>ครั้งที่ ' + (idx + 1) + '</td><td>' + formatDate(r.due) + '</td><td><span class="round-status ' + st + '">' +
-      roundStatusText(st) + '</span></td><td>' + formatDate(r.done) + '</td></tr>';
-  }).join('');
 
   $('detail-body').innerHTML =
     '<section class="detail-section"><h3>1. ข้อมูลลูกค้าและหน้างาน</h3><div class="detail-grid">' +
       '<div class="detail-item"><small>ชื่อลูกค้า</small><strong>' + escapeText(job.name) + '</strong></div>' +
       '<div class="detail-item"><small>หน้างาน</small><strong>' + escapeText(job.site) + '</strong></div>' +
       '<div class="detail-item"><small>สถานะรอบถัดไป</small>' + badge(info.status) + '</div>' +
-      '<div class="detail-item"><small>รหัสรายการ / ฉบับที่</small><span>' + escapeText(job.id.slice(0, 8)) + '… · ฉบับที่ ' + job.revision + '</span></div>' +
     '</div></section>' +
     '<section class="detail-section"><h3>2. การรับประกันและหมายเหตุ</h3><div class="detail-grid">' +
       '<div class="detail-item"><small>วันเริ่มประกัน</small><strong>' + formatDate(job.start) + '</strong></div>' +
