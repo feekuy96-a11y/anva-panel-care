@@ -1,0 +1,14 @@
+# ห้ามอัปโหลดข้อมูลลูกค้าหรือไฟล์สำรองขึ้น GitHub เด็ดขาด
+database/
+03-Data-Import/
+source_extracted/
+cleaning_jobs.json
+cleaning_jobs.sql
+*.zip
+*.csv
+*.bak
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db

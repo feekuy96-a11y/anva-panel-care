@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="ตารางล้างแผงโซลาร์เซลล์ของลูกค้าและหน้างาน บริษัท อันวาแอนด์โค จำกัด">
+  <title>ตารางล้างแผงโซลาร์เซลล์ | อันวาแอนด์โค</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./config.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 5h2m4 0h2"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6m-6 4h6m-6 4h4"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v12m-4-4 4 4 4-4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 20 4-.7L20 7l-3-3L5 16l-1 4Zm10-13 3 3"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand"><img id="brand-logo" class="brand-logo" src="./anva-logo.png" alt="โลโก้ ANVA &amp; Co" width="84" height="65"><div><strong>ANVA <span>&amp; CO</span></strong><small>บริษัท อันวาแอนด์โค จำกัด</small></div></div>
+      <div class="today"><svg><use href="#calendar"/></svg><span id="today"></span></div>
+    </div>
+  </header>
+  <section id="access-panel" class="wrap access-panel" aria-labelledby="access-title">
+    <h1 id="access-title">ตารางล้างแผงโซลาร์เซลล์</h1>
+    <p id="access-message" role="status">กำลังตรวจสอบสิทธิ์เข้าถึง…</p>
+    <form id="access-form">
+      <label for="access-code">ลิงก์เต็มหรือรหัสเข้าถึง</label>
+      <div class="access-input-row">
+        <input id="access-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" required>
+        <button class="primary" id="access-submit" type="submit">เข้าใช้งาน</button>
+      </div>
+    </form>
+    <button id="access-retry" type="button" hidden>ลองใหม่</button>
+  </section>
+  <main id="dashboard" class="wrap" hidden>
+    <section class="intro">
+      <div class="intro-copy">
+        <div class="kicker"><svg><use href="#calendar"/></svg> งานบริการหลังการขาย</div>
+        <h1>ตารางล้างแผงโซลาร์เซลล์</h1>
+        <p>จัดการรอบล้างและติดตามกำหนดของลูกค้าแต่ละหน้างาน</p>
+      </div>
+      <button id="add" class="primary" type="button" disabled><svg><use href="#plus"/></svg> เพิ่มรายการ</button>
+    </section>
+
+    <section class="stats" aria-label="สรุปสถานะ">
+      <button type="button" class="stat" data-status="all" aria-pressed="true"><span class="stat-icon blue"><svg><use href="#list"/></svg></span><span><span class="stat-label">รายการทั้งหมด</span><strong id="total">–</strong></span></button>
+      <button type="button" class="stat" data-status="soon" aria-pressed="false"><span class="stat-icon amber"><svg><use href="#clock"/></svg></span><span><span class="stat-label">ใกล้ถึงกำหนด</span><strong id="soon">–</strong></span></button>
+      <button type="button" class="stat" data-status="late" aria-pressed="false"><span class="stat-icon red"><svg><use href="#alert"/></svg></span><span><span class="stat-label">เลยกำหนด</span><strong id="late">–</strong></span></button>
+      <button type="button" class="stat" data-status="done" aria-pressed="false"><span class="stat-icon green"><svg><use href="#check"/></svg></span><span><span class="stat-label">ล้างเสร็จแล้ว</span><strong id="done">–</strong></span></button>
+    </section>
+
+    <section class="panel" aria-labelledby="table-heading">
+      <div class="panel-heading">
+        <div><h2 id="table-heading">รายการล้างแผง</h2><p id="list-description">เรียงตามกำหนดล้างครั้งที่ 1 จากวันที่เก่าไปใหม่</p></div>
+        <div class="file-actions">
+          <button id="import" type="button" disabled><svg><use href="#upload"/></svg> นำเข้า CSV</button>
+          <button id="print" type="button" disabled>พิมพ์ / บันทึก PDF</button>
+          <button id="export" type="button" disabled><svg><use href="#download"/></svg> ส่งออก CSV</button>
+        </div>
+      </div>
+      <div class="filters">
+        <label class="search"><svg><use href="#search"/></svg><input id="query" type="search" aria-label="ค้นหารายการ" placeholder="ค้นหาชื่อลูกค้าหรือหน้างาน"></label>
+        <select id="filter" aria-label="กรองตามสถานะ"><option value="all">ทุกสถานะ</option><option value="future">ยังไม่ถึงกำหนด</option><option value="soon">ใกล้ถึงกำหนด</option><option value="late">เลยกำหนด</option><option value="done">ล้างเสร็จแล้ว</option><option value="unset">ยังจัดตารางไม่ครบ</option></select>
+        <button id="refresh" type="button">โหลดล่าสุด</button>
+      </div>
+      <div class="status-legend" aria-label="สีสถานะรอบล้าง"><span class="round-status waiting">รอนัดหมาย</span><span class="round-status washed">ล้างแล้ว</span><span class="round-status cancelled">ยกเลิก</span></div>
+      <div id="notice" class="notice" role="status" tabindex="-1" hidden></div>
+      <div id="empty" class="empty" hidden></div>
+      <div class="table-scroll" tabindex="0" aria-label="ตารางกำหนดล้างแผง">
+        <table>
+          <thead><tr><th scope="col">ลำดับ</th><th scope="col" class="customer">ลูกค้า / หน้างาน</th><th scope="col" class="table-center">วันเริ่มประกัน</th><th scope="col" class="table-center">จำนวนปีที่รับประกัน</th><th scope="col" class="sort" aria-sort="ascending">ครั้งที่ 1 <span>↑</span></th><th scope="col">ครั้งที่ 2</th><th scope="col">ครั้งที่ 3</th><th scope="col">ครั้งที่ 4</th><th scope="col">ครั้งที่ 5</th><th scope="col">ครั้งที่ 6</th><th scope="col">ครั้งที่ 7</th><th scope="col">สถานะรอบถัดไป</th><th scope="col">หมายเหตุ</th><th scope="col">จัดการ</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="mobile-rows" class="mobile-rows" tabindex="0" role="region" aria-label="รายการล้างแผง"></div>
+      <footer class="panel-footer"><span id="display-count"></span><div class="pager"><button id="prev" type="button">ก่อนหน้า</button><span id="page"></span><button id="next" type="button">ถัดไป</button></div></footer>
+    </section>
+    <p class="footnote">ใกล้ถึงกำหนดคือวันนัดตั้งแต่วันนี้ถึงอีก 3 เดือน · ล้างเสร็จแล้วเมื่อล้างครบจำนวนรอบตามระยะประกัน</p>
+    <div class="team-link-footer">
+      <span id="copy-link-status" class="notice" role="status" hidden></span>
+      <button id="copy-link" type="button" hidden>คัดลอกลิงก์ให้ทีม</button>
+    </div>
+  </main>
+
+  <section id="print-report" class="print-report" aria-hidden="true"></section>
+
+  <dialog id="photo-viewer" aria-labelledby="viewer-title">
+    <form method="dialog">
+      <header class="dialog-header"><h2 id="viewer-title"></h2><button type="submit" aria-label="ปิดรูป">ปิด</button></header>
+      <div class="viewer-stage"><img id="viewer-image" alt=""></div>
+      <footer class="dialog-footer viewer-controls">
+        <button type="button" id="viewer-prev">ก่อนหน้า</button>
+        <span id="viewer-count" aria-live="polite"></span>
+        <a id="viewer-drive-link" class="viewer-drive-link" target="_blank" rel="noopener noreferrer" hidden>เปิดใน Google Drive</a>
+        <button type="button" id="viewer-next">ถัดไป</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog">
+      <header class="dialog-header"><h2 id="share-title">ลิงก์เข้าถึงสำหรับทีม</h2></header>
+      <div class="dialog-body">
+        <label>คัดลอกลิงก์เต็ม<input id="share-value" type="text" readonly></label>
+        <p class="help">ผู้ที่ได้รับลิงก์สามารถดูและแก้ไขรายการได้</p>
+      </div>
+      <footer class="dialog-footer"><button type="submit">ปิด</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="job-dialog" aria-labelledby="job-title">
+    <form id="job-form">
+      <header class="dialog-header"><h2 id="job-title"></h2><button type="button" class="icon-button close-dialog" aria-label="ปิด"><svg><use href="#close"/></svg></button></header>
+      <div class="dialog-body">
+        <p id="job-meta" class="job-meta-bar" hidden></p>
+        <div class="form-grid">
+          <label>ชื่อลูกค้า<input name="customer" type="text" required maxlength="160" autocomplete="off"></label>
+          <label>ชื่อหน้างาน<input name="worksite" type="text" required maxlength="160" autocomplete="off"></label>
+          <label>วันเริ่มประกัน<input name="start" type="date"></label>
+          <label>จำนวนปีที่รับประกัน<input name="years" type="number" min="0" max="50" step="any" inputmode="decimal" placeholder="เช่น 2"></label>
+        </div>
+        <label class="notes-input">หมายเหตุ<textarea name="notes" rows="3" maxlength="1000"></textarea></label>
+        <h3 class="round-heading">กำหนดล้าง 7 ครั้ง</h3>
+        <p class="help">ระบบเติมวันนัดจากวันเริ่มประกันและจำนวนปีที่รับประกัน แก้ไขวันนัดแต่ละรอบได้</p>
+        <p class="help">ประกันไม่เกิน 1 ปี นัดทุก 6 เดือน ประกันเกิน 1 ปี นัดทุก 12 เดือน เศษรอบสุดท้ายใช้วันครบประกัน สูงสุด 7 ครั้ง</p>
+        <button id="fill-dates" type="button">เติมวันนัดที่ว่าง</button>
+        <div id="round-inputs"></div>
+        <p class="form-error" id="job-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer"><button type="button" class="close-dialog">ยกเลิก</button><button type="submit" class="primary" id="job-save">บันทึกรายการ</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <form id="delete-form">
+      <header class="dialog-header"><h2 id="delete-title">ลบรายการล้างแผง</h2></header>
+      <div class="dialog-body">
+        <p id="delete-description">ยืนยันการลบรายการ <strong id="delete-name"></strong> การลบมีผลถาวร</p>
+        <p class="form-error" id="delete-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer"><button type="button" class="close-dialog" autofocus>ยกเลิก</button><button type="submit" class="danger" id="delete-confirm">ยืนยันการลบ</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form id="import-form">
+      <header class="dialog-header"><h2 id="import-title">นำเข้ารายการจาก CSV</h2><button type="button" class="icon-button close-dialog" aria-label="ปิด"><svg><use href="#close"/></svg></button></header>
+      <div class="dialog-body">
+        <p>ใช้ไฟล์ CSV แบบ UTF-8 จาก Excel หรือ Google Sheets กรอกชื่อลูกค้าและหน้างานในแต่ละแถว และใช้วันที่แบบ YYYY-MM-DD หรือ วัน/เดือน/ปี (พ.ศ. หรือ ค.ศ.)</p>
+        <button id="template" type="button"><svg><use href="#download"/></svg> ดาวน์โหลดแม่แบบ CSV</button>
+        <label class="file-picker">เลือกไฟล์ CSV<input id="file" type="file" accept=".csv,text/csv" required></label>
+        <p class="help">นำเข้าเป็นรายการใหม่ได้สูงสุด 1,000 รายการต่อไฟล์</p>
+        <p class="form-error" id="import-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer"><button type="button" class="close-dialog">ยกเลิก</button><button type="submit" id="import-save" class="primary">นำเข้ารายการ</button></footer>
+    </form>
+  </dialog>
+</body>
+</html>
