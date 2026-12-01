@@ -34,10 +34,13 @@
     <div class="wrap masthead-inner">
       <div class="brand"><img id="brand-logo" class="brand-logo" src="./anva-logo.png" alt="โลโก้ ANVA &amp; Co" width="84" height="65"><div><strong>ANVA <span>&amp; CO</span></strong><small id="brand-company">บริษัท อันวาแอนด์โค จำกัด</small></div></div>
       <div class="masthead-right">
-        <div class="file-actions top-file-actions">
-          <button id="import" type="button" class="top-btn top-btn-import" disabled title="นำเข้ารายการใหม่จากไฟล์ CSV"><svg><use href="#upload"/></svg> นำเข้า CSV</button>
-          <button id="print" type="button" class="top-btn top-btn-print" disabled title="พิมพ์ตารางหรือบันทึกเป็น PDF">พิมพ์ / บันทึก PDF</button>
-          <button id="export" type="button" class="top-btn top-btn-export" disabled title="ดาวน์โหลดข้อมูลทั้งหมดเป็นไฟล์ CSV"><svg><use href="#download"/></svg> ส่งออก CSV</button>
+        <div class="file-menu-wrap">
+          <button id="file-menu-btn" type="button" class="top-btn top-btn-menu" aria-expanded="false" aria-controls="file-menu-list" disabled><svg><use href="#download"/></svg> <span>รายงาน / CSV</span> ▾</button>
+          <div id="file-menu-list" class="file-menu-list" role="menu" hidden>
+            <button id="import" type="button" role="menuitem" class="menu-item menu-import" disabled><svg><use href="#upload"/></svg> นำเข้า CSV</button>
+            <button id="print" type="button" role="menuitem" class="menu-item menu-print" disabled><svg><use href="#list"/></svg> พิมพ์ / บันทึก PDF</button>
+            <button id="export" type="button" role="menuitem" class="menu-item menu-export" disabled><svg><use href="#download"/></svg> ส่งออก CSV</button>
+          </div>
         </div>
         <div class="today"><svg><use href="#calendar"/></svg><span id="today"></span></div>
       </div>

@@ -471,6 +471,7 @@ function render() {
   $('next').disabled = currentPage >= pageCount;
   $('add').disabled = !available;
   $('open-dashboard-btn').disabled = !available || !indexedJobs.length;
+  $('file-menu-btn').disabled = !available;
   $('import').disabled = !available;
   $('audit-btn').disabled = !available || !indexedJobs.length;
   $('export').disabled = !available || !indexedJobs.length;
@@ -1270,6 +1271,23 @@ $('import-form').onsubmit = async event => {
   } catch (e) { message($('import-error'),e.message,true); }
   finally { button.disabled = false; }
 };
+function closeFileMenu() {
+  const list = $('file-menu-list'), btn = $('file-menu-btn');
+  if (list) list.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+$('file-menu-btn').onclick = event => {
+  event.stopPropagation();
+  const list = $('file-menu-list'), btn = $('file-menu-btn');
+  const nextOpen = list.hidden;
+  list.hidden = !nextOpen;
+  btn.setAttribute('aria-expanded', String(nextOpen));
+};
+document.addEventListener('click', event => {
+  if (!event.target.closest('.file-menu-wrap')) closeFileMenu();
+});
+$('file-menu-list').addEventListener('click', closeFileMenu);
+
 $('add').onclick = () => openJob(null);
 $('open-dashboard-btn').onclick = () => {
   dashboardMode = !dashboardMode;
