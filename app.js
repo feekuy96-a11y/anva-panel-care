@@ -178,7 +178,10 @@ function upcoming(job) {
   const reminderEnd = dateAfterMonths(today, soonMonths);
   return {index, due, status:due < today ? 'late' : due <= reminderEnd ? 'soon' : 'future'};
 }
-function badge(status) { return '<span class="badge ' + status + '">' + labels[status] + '</span>'; }
+const statusIcons = {future:'calendar', soon:'clock', late:'alert', done:'check', unset:'list'};
+function badge(status) {
+  return '<span class="badge ' + status + '">' + icon(statusIcons[status] || 'list') + labels[status] + '</span>';
+}
 function sortedJobs() {
   return [...jobsOnFile].sort((a,b) => (a.rounds[0].due || '9999-12-31').localeCompare(b.rounds[0].due || '9999-12-31')
     || collator.compare(a.name,b.name) || collator.compare(a.site,b.site) || a.id.localeCompare(b.id));
