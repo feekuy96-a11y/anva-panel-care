@@ -224,6 +224,25 @@ function renderRoundTimeline(rounds, includeDone) {
       '</div></li>';
   }).join('') + '</ol>';
 }
+function renderDetailRoundTimeline(rounds) {
+  return '<ol class="round-timeline detail-round-list">' + rounds.map((round, i) => {
+    const r = i + 1;
+    const st = roundStatus(round);
+    const label = roundStatusText(st);
+    const dueTxt = formatDate(round.due);
+    const doneTxt = formatDate(round.done);
+    return '<li class="tl-item detail-round-card ' + st + '" data-round="' + r + '">' +
+      '<span class="tl-node ' + st + '">' + r + '</span>' +
+      '<div class="tl-content">' +
+        '<div class="tl-top"><strong>ครั้งที่ ' + r + '</strong><span class="round-status ' + st + '">' + label + '</span></div>' +
+        '<div class="tl-dates-grid">' +
+          '<div class="tl-date-box"><small>วันนัดล้าง</small><span>' + (dueTxt === '—' ? 'ยังไม่กำหนด' : dueTxt) + '</span></div>' +
+          '<div class="tl-date-box"><small>วันที่ล้างจริง</small><span>' + doneTxt + '</span></div>' +
+        '</div>' +
+        '<div class="detail-round-photos" id="detail-round-photos-' + r + '" hidden></div>' +
+      '</div></li>';
+  }).join('') + '</ol>';
+}
 function formatWarranty(job) {
   const years = warrantyYears(job.warrantyMonths);
   return years === '' ? '—' : years.toLocaleString('th-TH',{maximumFractionDigits:2}) + ' ปี';
@@ -890,7 +909,13 @@ async function compressImageIfLarge(file) {
 async function fetchPhotoDataUrl(jobId, round, phase, photoId) {
   const cacheKey = jobId + ':' + round + ':' + phase + ':' + photoId;
   if (photoDataCache.has(cacheKey)) return photoDataCache.get(cacheKey);
-  const data = await callBackend('photos.get', {jobId, round, phase, photoId});
+  let data;
+  try {
+    data = await callBackend('photos.get', {jobId, round, phase, photoId});
+  } catch {
+    await new Promise(resolve => setTimeout(resolve, 400));
+    data = await callBackend('photos.get', {jobId, round, phase, photoId});
+  }
   photoDataCache.set(cacheKey, data);
   return data;
 }
@@ -1393,18 +1418,18 @@ async function openDetail(job) {
       '<div class="detail-item"><small>ระยะเวลารับประกัน</small><strong>' + formatWarranty(job) + '</strong></div>' +
       '<div class="detail-item"><small>หมายเหตุ</small><span>' + (job.notes ? escapeText(job.notes) : '—') + '</span></div>' +
     '</div></section>' +
-    '<section class="detail-section"><h3>3. ไทม์ไลน์รอบล้างทั้ง 7 ครั้ง</h3>' +
-      renderRoundTimeline(job.rounds, true) +
-    '</section>' +
-    '<section class="detail-section"><h3>4. รูปภาพประกอบแยกตามรอบ</h3><div id="detail-photos-wrap"><p class="help">กำลังตรวจสอบรูปภาพจาก Google Drive…</p></div></section>';
+    '<section class="detail-section"><h3>3. รอบการล้างทั้ง 7 ครั้ง และภาพประกอบ</h3>' +
+      '<p class="help detail-photos-status" id="detail-photos-status">กำลังตรวจสอบรูปภาพจาก Google Drive…</p>' +
+      renderDetailRoundTimeline(job.rounds) +
+    '</section>';
 
   $('detail-dialog').showModal();
 
-  const wrap = $('detail-photos-wrap');
+  const statusEl = $('detail-photos-status');
   const slots = [];
   for (let r = 1; r <= roundCount; r++) {
-    slots.push({ round: r, phase: 'before', label: 'ครั้งที่ ' + r + ' · ก่อนล้าง' });
-    slots.push({ round: r, phase: 'after', label: 'ครั้งที่ ' + r + ' · หลังล้าง' });
+    slots.push({ round: r, phase: 'before', label: 'ก่อนล้าง' });
+    slots.push({ round: r, phase: 'after', label: 'หลังล้าง' });
   }
   const results = await Promise.all(slots.map(async s => {
     try {
@@ -1416,39 +1441,85 @@ async function openDetail(job) {
   }));
   if (viewingJob !== job || !$('detail-dialog').open) return;
 
-  const nonEmpty = results.filter(s => s.files.length > 0);
-  if (!nonEmpty.length) {
-    wrap.innerHTML = '<p class="help">ยังไม่มีรูปภาพแนบในรายการนี้</p>';
-    return;
+  const byRound = new Map();
+  for (let r = 1; r <= roundCount; r++) byRound.set(r, { before: [], after: [] });
+  for (const item of results) {
+    if (byRound.has(item.round)) byRound.get(item.round)[item.phase] = item.files;
   }
-  wrap.replaceChildren();
-  for (const group of nonEmpty) {
-    const groupEl = document.createElement('div');
-    groupEl.className = 'detail-photo-group';
-    const h4 = document.createElement('h4');
-    h4.textContent = group.label + ' (' + group.files.length + ' รูป)';
-    const grid = document.createElement('div');
-    grid.className = 'detail-photo-grid';
-    for (const fileMeta of group.files) {
-      const photoId = typeof fileMeta === 'string' ? fileMeta : fileMeta.id;
-      const a = document.createElement('a');
-      a.href = (typeof fileMeta === 'object' && fileMeta.driveUrl) ? fileMeta.driveUrl : '#';
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.title = 'เปิดรูปขนาดเต็มใน Google Drive';
-      const img = document.createElement('img');
-      img.alt = group.label;
-      img.loading = 'lazy';
-      a.append(img);
-      grid.append(a);
-      fetchPhotoDataUrl(job.id, group.round, group.phase, photoId).then(pd => {
-        if (viewingJob !== job || !$('detail-dialog').open) return;
-        img.src = pd.dataUrl;
-        if (pd.driveUrl) a.href = pd.driveUrl;
-      }).catch(() => {});
+
+  let roundsWithPhotos = 0;
+  for (let r = 1; r <= roundCount; r++) {
+    const pair = byRound.get(r);
+    if (!pair.before.length && !pair.after.length) continue;
+    roundsWithPhotos++;
+    const container = $('detail-round-photos-' + r);
+    if (!container) continue;
+    container.hidden = false;
+    container.replaceChildren();
+
+    const rowEl = document.createElement('div');
+    rowEl.className = 'round-photo-pair';
+
+    for (const phase of ['before', 'after']) {
+      const colEl = document.createElement('div');
+      colEl.className = 'round-photo-col';
+      const files = pair[phase];
+      const title = document.createElement('h4');
+      title.textContent = (phase === 'before' ? 'ก่อนล้าง' : 'หลังล้าง') + (files.length ? ' (' + files.length + ')' : '');
+      colEl.append(title);
+
+      if (!files.length) {
+        const empty = document.createElement('div');
+        empty.className = 'round-photo-empty';
+        empty.textContent = phase === 'before' ? 'ยังไม่มีภาพก่อนล้าง' : 'ยังไม่มีภาพหลังล้าง';
+        colEl.append(empty);
+      } else {
+        const grid = document.createElement('div');
+        grid.className = 'round-photo-thumbs';
+        for (const fileMeta of files) {
+          const photoId = typeof fileMeta === 'string' ? fileMeta : fileMeta.id;
+          const a = document.createElement('a');
+          a.className = 'is-loading';
+          a.href = (typeof fileMeta === 'object' && fileMeta.driveUrl) ? fileMeta.driveUrl : '#';
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.title = 'ครั้งที่ ' + r + ' · ' + (phase === 'before' ? 'ก่อนล้าง' : 'หลังล้าง') + ' (คลิกเพื่อดูขนาดเต็ม)';
+          const img = document.createElement('img');
+          img.alt = 'ครั้งที่ ' + r + ' ' + (phase === 'before' ? 'ก่อนล้าง' : 'หลังล้าง');
+          img.loading = 'lazy';
+          img.hidden = true;
+          a.append(img);
+          grid.append(a);
+          fetchPhotoDataUrl(job.id, r, phase, photoId).then(pd => {
+            if (viewingJob !== job || !$('detail-dialog').open) return;
+            img.src = pd.dataUrl;
+            img.hidden = false;
+            a.classList.remove('is-loading');
+            if (pd.driveUrl) a.href = pd.driveUrl;
+          }).catch(() => {
+            if (viewingJob !== job || !$('detail-dialog').open) return;
+            a.classList.remove('is-loading');
+            a.classList.add('is-error');
+            img.remove();
+            const fallback = document.createElement('span');
+            fallback.className = 'round-photo-fallback';
+            fallback.textContent = 'เปิดรูปใน Drive';
+            a.append(fallback);
+          });
+        }
+        colEl.append(grid);
+      }
+      rowEl.append(colEl);
     }
-    groupEl.append(h4, grid);
-    wrap.append(groupEl);
+    container.append(rowEl);
+  }
+
+  if (statusEl) {
+    if (!roundsWithPhotos) {
+      statusEl.textContent = 'ยังไม่มีรูปภาพแนบในรายการนี้';
+    } else {
+      statusEl.textContent = 'พบรูปภาพประกอบ ' + roundsWithPhotos + ' รอบ · คลิกที่ภาพเพื่อดูขนาดเต็ม';
+    }
   }
 }
 $('detail-edit').onclick = () => {

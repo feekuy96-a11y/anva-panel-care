@@ -377,15 +377,33 @@ tbody tr:hover td{background:#e7f2ff}
 .tl-top strong{font-size:.84rem;color:var(--navy)}
 .tl-date{display:block;margin-top:2px;font-size:.78rem;color:var(--muted)}
 
-#detail-dialog .round-timeline{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;padding-left:0;margin-top:4px}
-#detail-dialog .tl-item{padding-bottom:0;padding-left:0}
-#detail-dialog .tl-item:not(:last-child)::before{display:none}
-#detail-dialog .tl-content{height:100%}
+#detail-dialog .round-timeline{display:flex;flex-direction:column;gap:10px;padding-left:0;margin-top:8px}
+#detail-dialog .tl-item{padding-bottom:0;padding-left:0;align-items:flex-start}
+#detail-dialog .tl-item:not(:last-child)::before{content:"";display:block;position:absolute;left:12px;top:28px;bottom:-10px;width:2px;background:#cbdcf0}
+#detail-dialog .tl-content{height:auto;padding:10px 12px;background:#fff;border:1px solid #d5e4f5;border-radius:12px;box-shadow:0 2px 8px #0328570a}
 #detail-dialog .round-status{color:#fff;border:0;box-shadow:0 2px 6px #03285720}
 #detail-dialog .round-status.washed{background:linear-gradient(135deg,#059669,#10b981)}
 #detail-dialog .round-status.waiting{background:linear-gradient(135deg,#be123c,#ef4444)}
 #detail-dialog .round-status.cancelled{background:linear-gradient(135deg,#0284c7,#38bdf8)}
 #detail-dialog .round-status.unspecified{background:#64748b}
+.detail-photos-status{margin:0 0 8px;font-size:.82rem;color:var(--muted)}
+.tl-dates-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed #e1ecf8}
+.tl-date-box{background:#f5f9ff;border:1px solid #e1ecf8;border-radius:8px;padding:6px 10px}
+.tl-date-box small{display:block;font-size:.72rem;font-weight:700;color:var(--muted);line-height:1.25}
+.tl-date-box span{display:block;font-size:.86rem;font-weight:700;color:var(--ink);margin-top:2px}
+.detail-round-photos{margin-top:10px;padding-top:10px;border-top:1px solid #e6eff8}
+.detail-round-photos[hidden]{display:none!important}
+.round-photo-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.round-photo-col{background:#f8fbff;border:1px solid #dce9f7;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.round-photo-col h4{margin:0;font-size:.8rem;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:5px}
+.round-photo-thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
+.round-photo-thumbs a{display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;border:1px solid #cbdcf0;background:#e8f1fb;aspect-ratio:4/3;text-decoration:none;color:var(--blue)}
+.round-photo-thumbs a.is-loading{background:linear-gradient(110deg,#e8f1fb 30%,#f5f9ff 50%,#e8f1fb 70%);background-size:200% 100%;animation:anva-shimmer 1.2s infinite linear}
+.round-photo-thumbs img{display:block;width:100%;height:100%;object-fit:cover}
+.round-photo-thumbs img[hidden]{display:none!important}
+.round-photo-fallback{font-size:.74rem;font-weight:700;padding:6px;text-align:center}
+.round-photo-empty{flex:1;min-height:76px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;border:1px dashed #c8dbf0;border-radius:8px;font-size:.78rem;color:var(--muted);background:#fff}
+@keyframes anva-shimmer{to{background-position:-200% 0}}
 
 /* === PWA Install Button & Dismissible Banner === */
 .top-btn-install{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:#7dd3fc99;color:#fff;font-weight:700}
