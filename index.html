@@ -7,6 +7,9 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="ตารางล้างแผงโซลาร์เซลล์ของลูกค้าและหน้างาน บริษัท อันวาแอนด์โค จำกัด">
   <title>ตารางล้างแผงโซลาร์เซลล์ | อันวาแอนด์โค</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="./config.js" defer></script>
   <script src="./app.js" defer></script>
@@ -28,16 +31,17 @@
   </svg>
   <header class="masthead">
     <div class="wrap masthead-inner">
-      <div class="brand"><img id="brand-logo" class="brand-logo" src="./anva-logo.png" alt="โลโก้ ANVA &amp; Co" width="84" height="65"><div><strong>ANVA <span>&amp; CO</span></strong><small>บริษัท อันวาแอนด์โค จำกัด</small></div></div>
+      <div class="brand"><img id="brand-logo" class="brand-logo" src="./anva-logo.png" alt="โลโก้ ANVA &amp; Co" width="84" height="65"><div><strong>ANVA <span>&amp; CO</span></strong><small id="brand-company">บริษัท อันวาแอนด์โค จำกัด</small></div></div>
       <div class="today"><svg><use href="#calendar"/></svg><span id="today"></span></div>
     </div>
   </header>
   <main id="dashboard" class="wrap">
+    <div id="maintenance-banner" class="smart-hint warn" role="alert" hidden></div>
     <section class="intro">
       <div class="intro-copy">
         <div class="kicker"><svg><use href="#calendar"/></svg> งานบริการหลังการขาย</div>
-        <h1>ตารางล้างแผงโซลาร์เซลล์</h1>
-        <p>จัดการรอบล้างและติดตามกำหนดของลูกค้าแต่ละหน้างาน</p>
+        <h1 id="main-title">ตารางล้างแผงโซลาร์เซลล์</h1>
+        <p id="main-subtitle">จัดการรอบล้างและติดตามกำหนดของลูกค้าแต่ละหน้างาน</p>
       </div>
       <button id="add" class="primary" type="button" disabled><svg><use href="#plus"/></svg> เพิ่มรายการ</button>
     </section>
@@ -77,7 +81,7 @@
       <div id="mobile-rows" class="mobile-rows" tabindex="0" role="region" aria-label="รายการล้างแผง"></div>
       <footer class="panel-footer"><span id="display-count"></span><div class="pager"><button id="prev" type="button">ก่อนหน้า</button><span id="page"></span><button id="next" type="button">ถัดไป</button></div></footer>
     </section>
-    <p class="footnote">ใกล้ถึงกำหนดคือวันนัดตั้งแต่วันนี้ถึงอีก 3 เดือน · ล้างเสร็จแล้วเมื่อล้างครบจำนวนรอบตามระยะประกัน</p>
+    <p id="schedule-footnote" class="footnote">ใกล้ถึงกำหนดคือวันนัดตั้งแต่วันนี้ถึงอีก 3 เดือน · ล้างเสร็จแล้วเมื่อล้างครบจำนวนรอบตามระยะประกัน</p>
   </main>
 
   <section id="print-report" class="print-report" aria-hidden="true"></section>

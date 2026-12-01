@@ -89,7 +89,8 @@ function suggestEmptySchedule(job) {
 /* === ANVA Panel Care Web Client (GitHub Pages -> Google Apps Script API) === */
 const $ = id => document.getElementById(id);
 const labels = {future:'ยังไม่ถึงกำหนด', soon:'ใกล้ถึงกำหนด', late:'เลยกำหนด', done:'ล้างเสร็จแล้ว', unset:'ยังจัดตารางไม่ครบ'};
-const pageSize = 100;
+let pageSize = 100;
+let soonMonths = 3;
 const minSlots = 100;
 const collator = new Intl.Collator('th');
 const shortDate = new Intl.DateTimeFormat('th-TH', {day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'});
@@ -174,7 +175,7 @@ function upcoming(job) {
   const index = job.rounds.findIndex(round => round.due && roundStatus(round) === 'waiting');
   if (index < 0) return {status:'unset'};
   const due = job.rounds[index].due;
-  const reminderEnd = dateAfterMonths(today, 3);
+  const reminderEnd = dateAfterMonths(today, soonMonths);
   return {index, due, status:due < today ? 'late' : due <= reminderEnd ? 'soon' : 'future'};
 }
 function badge(status) { return '<span class="badge ' + status + '">' + labels[status] + '</span>'; }
@@ -325,15 +326,94 @@ function message(element, text, error = false) {
   element.textContent = text;
   element.classList.toggle('error',error);
 }
+let activeSettings = null;
+function applyWebSettings(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  activeSettings = cfg;
+  if (Number.isInteger(cfg.soonMonths) && cfg.soonMonths >= 1 && cfg.soonMonths <= 12) {
+    soonMonths = cfg.soonMonths;
+  }
+  if (Number.isInteger(cfg.pageSize) && cfg.pageSize >= 20 && cfg.pageSize <= 500) {
+    pageSize = cfg.pageSize;
+  }
+  if (cfg.webTitle) {
+    $('main-title').textContent = cfg.webTitle;
+    document.title = cfg.webTitle + ' | ' + (cfg.companyName || 'อันวาแอนด์โค');
+  }
+  if (cfg.companyName) $('brand-company').textContent = cfg.companyName;
+  if (cfg.subtitle) $('main-subtitle').textContent = cfg.subtitle;
+  $('schedule-footnote').textContent = 'ใกล้ถึงกำหนดคือวันนัดตั้งแต่วันนี้ถึงอีก ' + soonMonths + ' เดือน · ล้างเสร็จแล้วเมื่อล้างครบจำนวนรอบตามระยะประกัน';
+  if (cfg.roundStatuses && typeof cfg.roundStatuses === 'object') {
+    Object.assign(roundStatuses, cfg.roundStatuses);
+    document.querySelectorAll('.status-legend .round-status').forEach(el => {
+      for (const key of ['waiting', 'washed', 'cancelled']) {
+        if (el.classList.contains(key) && roundStatuses[key]) el.textContent = roundStatuses[key];
+      }
+    });
+    for (let i = 0; i < roundCount; i++) {
+      const sel = fields['status' + i];
+      if (!sel) continue;
+      for (const opt of sel.options) {
+        if (opt.value && roundStatuses[opt.value]) opt.textContent = roundStatuses[opt.value];
+      }
+    }
+  }
+  const mBanner = $('maintenance-banner');
+  if (cfg.maintenanceMode) {
+    mBanner.hidden = false;
+    mBanner.textContent = cfg.maintenanceMessage || 'ระบบกำลังปรับปรุงข้อมูลชั่วคราว';
+  } else {
+    mBanner.hidden = true;
+  }
+}
+
+const LOCAL_CACHE_KEY = 'anva_bootstrap_cache_v1';
+function readLocalCache() {
+  try {
+    const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+function writeLocalCache(jobs, settings) {
+  try {
+    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      jobs: Array.isArray(jobs) ? jobs : jobsOnFile,
+      settings: settings || activeSettings
+    }));
+  } catch {}
+}
+
 async function refresh() {
   $('refresh').disabled = true;
-  message($('notice'),'กำลังโหลดรายการ…');
+  const cached = !available ? readLocalCache() : null;
+  if (cached && Array.isArray(cached.jobs) && cached.jobs.length) {
+    if (cached.settings) applyWebSettings(cached.settings);
+    available = true;
+    jobsOnFile = cached.jobs;
+    render();
+    message($('notice'), 'กำลังอัปเดตข้อมูลล่าสุด…');
+  } else {
+    message($('notice'),'กำลังโหลดรายการ…');
+  }
   const revision = lastMutation;
   try {
-    const rows = await callBackend('jobs.list');
+    let boot;
+    try {
+      boot = await callBackend('app.bootstrap');
+    } catch (bootErr) {
+      if (bootErr.status === 404) {
+        const rows = await callBackend('jobs.list');
+        boot = { jobs: rows, settings: null };
+      } else {
+        throw bootErr;
+      }
+    }
     if (revision !== lastMutation) return;
+    if (boot.settings) applyWebSettings(boot.settings);
     available = true;
-    jobsOnFile = rows;
+    jobsOnFile = boot.jobs || [];
+    writeLocalCache(jobsOnFile, boot.settings || activeSettings);
     message($('notice'),'');
   } catch (e) {
     if (revision !== lastMutation) return;
@@ -451,6 +531,31 @@ function fileToBase64(file) {
     reader.readAsDataURL(file);
   });
 }
+async function compressImageIfLarge(file) {
+  if (!file || file.size <= 1.5 * 1024 * 1024 || typeof createImageBitmap !== 'function') {
+    return fileToBase64(file);
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxDim = 1920;
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { bitmap.close(); return fileToBase64(file); }
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    bitmap.close();
+    const outType = file.type === 'image/png' ? 'image/jpeg' : file.type;
+    const compressed = canvas.toDataURL(outType, 0.84);
+    const approxBytes = Math.ceil((compressed.length - compressed.indexOf(',') - 1) * 0.75);
+    return approxBytes < file.size ? compressed : fileToBase64(file);
+  } catch {
+    return fileToBase64(file);
+  }
+}
 async function fetchPhotoDataUrl(jobId, round, phase, photoId) {
   const cacheKey = jobId + ':' + round + ':' + phase + ':' + photoId;
   if (photoDataCache.has(cacheKey)) return photoDataCache.get(cacheKey);
@@ -535,7 +640,7 @@ async function uploadRoundPhotos(job) {
     if (phase === 'after' && roundStatus(job.rounds[round - 1]) !== 'washed') continue;
     while (photoQueue[i].length) {
       const {file,id} = photoQueue[i][0];
-      const base64 = await fileToBase64(file);
+      const base64 = await compressImageIfLarge(file);
       await callBackend('photos.upload', {jobId: job.id, round, phase, photoId: id, base64});
       photoQueue[i].shift();
       $('photo-queued-'+i).textContent = photoQueue[i].length ? photoQueue[i].length+' รูปรออัปโหลด' : '';
@@ -665,6 +770,8 @@ jobForm.onsubmit = async event => {
   event.preventDefault();
   const button = $('job-save');
   button.disabled = true;
+  button.dataset.loading = 'true';
+  button.setAttribute('aria-busy', 'true');
   for (let i=0;i<photoSlotCount;i++) {
     $('photo-input-'+i).disabled=true;
     $('photo-clear-'+i).disabled=true;
@@ -706,11 +813,14 @@ jobForm.onsubmit = async event => {
       throw new Error('บันทึกรายการแล้ว แต่ยังอัปโหลดรูปไม่ครบ · '+error.message);
     }
     $('job-dialog').close();
+    writeLocalCache(jobsOnFile, activeSettings);
     message($('notice'),'บันทึกรายการแล้ว');
     render();
   } catch (e) { message($('job-error'),e.message,true); }
   finally {
     button.disabled = false;
+    delete button.dataset.loading;
+    button.removeAttribute('aria-busy');
     for (let i=0;i<photoSlotCount;i++) {
       $('photo-input-'+i).disabled=false;
       $('photo-clear-'+i).disabled=false;
@@ -821,8 +931,10 @@ function buildPrintReport() {
     (job.site === job.name ? '' : '<br>' + escapeText(job.site)) + '</td><td class="table-center">' + formatDate(job.start) + '</td><td class="table-center">' +
     formatWarranty(job) + '</td>' + job.rounds.map(round => '<td>' + renderRound(round) + '</td>').join('') +
     '<td>' + labels[status] + '</td><td class="job-note">' + (job.notes ? escapeText(job.notes) : '-') + '</td></tr>').join('');
-  $('print-report').innerHTML = '<div class="print-heading"><img src="./anva-logo.png" alt=""><div><h1>ตารางล้างแผงโซลาร์เซลล์</h1>' +
-    '<p>บริษัท อันวาแอนด์โค จำกัด · ' + rows.length + ' รายการ · ' + escapeText(filterLabel) + searchLabel + ' · ' + escapeText($('today').textContent) + '</p></div></div>' +
+  const companyTitle = escapeText(activeSettings?.companyName || 'บริษัท อันวาแอนด์โค จำกัด');
+  const mainTitle = escapeText(activeSettings?.webTitle || 'ตารางล้างแผงโซลาร์เซลล์');
+  $('print-report').innerHTML = '<div class="print-heading"><img src="./anva-logo.png" alt=""><div><h1>' + mainTitle + '</h1>' +
+    '<p>' + companyTitle + ' · ' + rows.length + ' รายการ · ' + escapeText(filterLabel) + searchLabel + ' · ' + escapeText($('today').textContent) + '</p></div></div>' +
     '<table><thead><tr>' + header + '</tr></thead><tbody>' + (body || '<tr><td colspan="'+heads.length+'">ไม่พบรายการที่ตรงกับตัวกรอง</td></tr>') + '</tbody></table>';
 }
 $('print').onclick = () => {
@@ -886,6 +998,7 @@ $('delete-form').onsubmit = async event => {
     lastMutation++;
     jobsOnFile = jobsOnFile.filter(job => job.id !== id);
     $('delete-dialog').close();
+    writeLocalCache(jobsOnFile, activeSettings);
     message($('notice'),'ลบรายการแล้ว');
     render();
     $('notice').focus();
