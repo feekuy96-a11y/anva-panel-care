@@ -208,6 +208,79 @@ function formatWarranty(job) {
   const years = warrantyYears(job.warrantyMonths);
   return years === '' ? '—' : years.toLocaleString('th-TH',{maximumFractionDigits:2}) + ' ปี';
 }
+function renderAnalyticsDashboard(indexedJobs) {
+  const panel = $('analytics-panel');
+  if (!panel) return;
+  if (!available || !indexedJobs.length) { panel.hidden = true; return; }
+  panel.hidden = false;
+
+  const total = indexedJobs.length;
+  const statusList = [
+    { key: 'future', label: labels.future, color: '#0284c7' },
+    { key: 'soon', label: labels.soon, color: '#f59e0b' },
+    { key: 'late', label: labels.late, color: '#e11d48' },
+    { key: 'done', label: labels.done, color: '#059669' },
+    { key: 'unset', label: labels.unset, color: '#64748b' }
+  ];
+  const statusRows = statusList.map(s => {
+    const count = indexedJobs.filter(x => x.status === s.key).length;
+    const pct = total ? Math.round((count / total) * 100) : 0;
+    return '<div class="dash-bar-row"><span>' + s.label + '</span><div class="dash-bar-track"><div class="dash-bar-fill" style="width:' + pct + '%;background:' + s.color + '"></div></div><strong>' + count + ' (' + pct + '%)</strong></div>';
+  }).join('');
+
+  // Dimension 2: Scheduled due dates by month (1..12)
+  const monthNamesShort = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const monthCounts = Array(12).fill(0);
+  let totalWashed = 0, totalWaiting = 0, totalCancelled = 0;
+  const warrantyGroups = { '12': 0, '24': 0, '36+': 0, 'none': 0 };
+
+  for (const { job } of indexedJobs) {
+    if (job.warrantyMonths === 12) warrantyGroups['12']++;
+    else if (job.warrantyMonths === 24) warrantyGroups['24']++;
+    else if (job.warrantyMonths != null && job.warrantyMonths >= 36) warrantyGroups['36+']++;
+    else warrantyGroups['none']++;
+
+    for (const r of (job.rounds || [])) {
+      const st = roundStatus(r);
+      if (st === 'washed') totalWashed++;
+      else if (st === 'waiting') totalWaiting++;
+      else if (st === 'cancelled') totalCancelled++;
+      if (r.due && r.due.length >= 7) {
+        const m = Number(r.due.slice(5, 7)) - 1;
+        if (m >= 0 && m < 12) monthCounts[m]++;
+      }
+    }
+  }
+  const maxMonth = Math.max(1, ...monthCounts);
+  const monthCols = monthCounts.map((c, idx) => {
+    const h = Math.max(6, Math.round((c / maxMonth) * 72));
+    return '<div class="dash-month-col" title="' + monthNamesShort[idx] + ': ' + c + ' รอบ"><span class="dash-month-val">' + (c || '') + '</span><div class="dash-month-bar" style="height:' + h + 'px"></div><span>' + monthNamesShort[idx] + '</span></div>';
+  }).join('');
+
+  const totalScheduled = totalWashed + totalWaiting;
+  const completionPct = totalScheduled ? Math.round((totalWashed / totalScheduled) * 100) : 0;
+
+  const warrantyRows = [
+    { label: 'ประกัน 1 ปี', count: warrantyGroups['12'], color: '#0ea5e9' },
+    { label: 'ประกัน 2 ปี', count: warrantyGroups['24'], color: '#2563eb' },
+    { label: 'ประกัน 3 ปี+', count: warrantyGroups['36+'], color: '#7c3aed' },
+    { label: 'ยังไม่ระบุ', count: warrantyGroups['none'], color: '#94a3b8' }
+  ].map(w => {
+    const pct = total ? Math.round((w.count / total) * 100) : 0;
+    return '<div class="dash-bar-row"><span>' + w.label + '</span><div class="dash-bar-track"><div class="dash-bar-fill" style="width:' + pct + '%;background:' + w.color + '"></div></div><strong>' + w.count + '</strong></div>';
+  }).join('');
+
+  panel.innerHTML =
+    '<article class="dash-card"><h3>สัดส่วนสถานะงาน <small>' + total + ' รายการ</small></h3><div class="dash-bars">' + statusRows + '</div></article>' +
+    '<article class="dash-card"><h3>ปริมาณนัดล้างรายเดือน (รวมทุกรอบ) <small>ม.ค.–ธ.ค.</small></h3><div class="dash-month-chart">' + monthCols + '</div></article>' +
+    '<article class="dash-card"><h3>ความคืบหน้ารอบล้างรวม <small>สำเร็จ ' + completionPct + '%</small></h3>' +
+      '<div class="dash-kpi-row">' +
+        '<div class="dash-kpi"><strong>' + totalWashed + '</strong><span>ล้างแล้ว (รอบ)</span></div>' +
+        '<div class="dash-kpi"><strong>' + totalWaiting + '</strong><span>รอนัดหมาย (รอบ)</span></div>' +
+        '<div class="dash-kpi"><strong>' + totalCancelled + '</strong><span>ยกเลิก (รอบ)</span></div>' +
+      '</div></article>' +
+    '<article class="dash-card"><h3>สัดส่วนระยะรับประกัน <small>แบ่งตามแพ็กเกจ</small></h3><div class="dash-bars">' + warrantyRows + '</div></article>';
+}
 function populateYearFilter(records) {
   const sel = $('filter-year');
   if (!sel) return;
@@ -368,6 +441,7 @@ function render() {
   $('audit-btn').disabled = !available || !indexedJobs.length;
   $('export').disabled = !available || !indexedJobs.length;
   $('print').disabled = $('export').disabled;
+  renderAnalyticsDashboard(indexedJobs);
   renderAuditBanner();
 }
 let toastTimer = null;
@@ -1207,7 +1281,7 @@ async function openDetail(job) {
   viewingJob = job;
   const info = upcoming(job);
   const endDate = job.end || (validDate(job.start) && job.warrantyMonths ? dateAfterMonths(job.start, job.warrantyMonths) : '');
-  $('detail-title').textContent = job.name;
+  $('detail-title').textContent = (job.site && job.site !== job.name) ? (job.name + ' · ' + job.site) : job.name;
   const roundRowsHtml = job.rounds.map((r, idx) => {
     const st = roundStatus(r);
     return '<tr><td>ครั้งที่ ' + (idx + 1) + '</td><td>' + formatDate(r.due) + '</td><td><span class="round-status ' + st + '">' +
