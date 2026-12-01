@@ -306,10 +306,12 @@ function renderAnalyticsDashboard(indexedJobs) {
     '<article class="dash-card"><h3>ปริมาณนัดล้างรายเดือน (รวมทุกรอบ) <small>ม.ค.–ธ.ค.</small></h3><div class="dash-month-chart">' + monthCols + '</div></article>' +
     '<article class="dash-card"><h3>ความคืบหน้ารอบล้างรวม <small>สำเร็จ ' + completionPct + '%</small></h3>' +
       '<div class="dash-kpi-row">' +
-        '<div class="dash-kpi"><strong>' + totalWashed + '</strong><span>ล้างแล้ว (รอบ)</span></div>' +
-        '<div class="dash-kpi"><strong>' + totalWaiting + '</strong><span>รอนัดหมาย (รอบ)</span></div>' +
-        '<div class="dash-kpi"><strong>' + totalCancelled + '</strong><span>ยกเลิก (รอบ)</span></div>' +
-      '</div></article>' +
+        '<div class="dash-kpi dash-kpi-washed"><strong>' + totalWashed + '</strong><span>ล้างแล้ว (รอบ)</span></div>' +
+        '<div class="dash-kpi dash-kpi-waiting"><strong>' + totalWaiting + '</strong><span>รอนัดหมาย (รอบ)</span></div>' +
+        '<div class="dash-kpi dash-kpi-cancelled"><strong>' + totalCancelled + '</strong><span>ยกเลิก (รอบ)</span></div>' +
+      '</div>' +
+      '<div class="dash-progress-wrap"><div class="dash-progress-label"><span>อัตราความคืบหน้า</span><span>' + totalWashed + ' / ' + totalScheduled + ' รอบ (' + completionPct + '%)</span></div>' +
+      '<div class="dash-progress-track"><div class="dash-progress-fill" style="width:' + completionPct + '%"></div></div></div></article>' +
     '<article class="dash-card"><h3>สัดส่วนระยะรับประกัน <small>แบ่งตามแพ็กเกจ</small></h3><div class="dash-bars">' + warrantyRows + '</div></article>';
 }
 function populateYearFilter(records) {
